@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>侍ねこ 撮り鉄日和</title>
+<meta name="claude:search" content="猫の侍がカメラを構えて、やって来る列車をいい瞬間に撮る写真ゲーム。撮影地をえらび、ファインダーの位置を決めて、列車の先頭がちょうどいい所に来たらシャッター。手前の線路の列車にかぶらないように、電柱を入れないように撮ると高得点。蒸気機関車や寝台特急、めずらしい点検列車やねこ列車も来て、撮った写真はアルバムに残る。タイミングゲーム、鉄道写真ゲーム。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14162a;--ink:#f6f1e7;--red:#c8322a;--gold:#e2b33c;--card:#262b4c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Maru Gothic",system-ui,sans-serif;font-weight:700;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;
+ background-image:radial-gradient(circle at 50% -10%,#c8322a44 0,transparent 55%)}
+#app{max-width:520px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:8px 12px 10px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1,h2{font-family:"Yuji Syuku",serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:24px}
+.hb{display:flex;gap:6px}
+.hb button{background:var(--card);border-radius:10px;padding:6px 12px;min-height:40px;font-size:14px}
+#stage{position:relative;align-self:center;width:min(100%,calc((100dvh - 200px)*.6923))}
+#cv{display:block;width:100%;aspect-ratio:360/520;border-radius:12px;touch-action:none;box-shadow:0 0 0 3px #0d0f1f,0 0 0 6px var(--red)}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#bar{display:flex;align-items:center;justify-content:center;gap:14px}
+#bShot{width:84px;height:84px;border-radius:50%;background:#f6f1e7;color:#1b1b22;font-size:28px;font-family:"Yuji Syuku",serif;box-shadow:0 0 0 5px #3a3f66,0 5px 0 5px #0d0f1f;touch-action:none}
+#bShot:active{transform:translateY(3px)}
+#bShot:disabled{opacity:.4}
+.side{background:var(--card);border-radius:12px;padding:8px 14px;min-height:48px;font-size:15px}
+.keys{font-size:13px;color:#f6f1e799;text-align:center;margin:0}
+@media(hover:none){.keys{display:none}}
+#ov{position:absolute;inset:0;background:#0d0f1fe6;border-radius:12px;display:none;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;padding:16px;text-align:center;overflow:auto}
+#ov.on{display:flex}
+#ov>:first-child{margin-top:auto}#ov>:last-child{margin-bottom:auto}
+#ov h2{font-size:40px}
+#ov h2 em{font-style:normal;color:var(--gold)}
+#ov p{margin:0;font-size:15px;max-width:30em}
+#ov .note{font-size:13px;color:#f6f1e7aa}
+#ov .big{background:var(--red);font-family:"Yuji Syuku",serif;font-size:22px;padding:8px 28px;border-radius:12px;box-shadow:0 5px 0 #7d1c16;min-height:50px}
+#ov .sub{background:var(--card);border-radius:10px;padding:6px 14px;min-height:44px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.spots{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:320px}
+.spots button{border-radius:12px;padding:8px;min-height:72px;text-align:left;line-height:1.3;border:2px solid #ffffff33;color:#fff;text-shadow:0 1px 3px #000}
+.spots b{font-size:16px;display:block}
+.spots small{font-size:12px}
+.pol{background:#fffdf5;padding:8px 8px 6px;border-radius:4px;box-shadow:0 6px 16px #0008;transform:rotate(-2deg);color:#1b1b22;max-width:270px;width:100%}
+.pol img{display:block;width:100%;border-radius:2px;background:#000}
+.pol figcaption{font-size:13px;padding-top:4px}
+.sc{font-family:"Yuji Syuku",serif;font-size:46px;line-height:1;color:var(--gold)}
+.sc small{font-size:20px;color:var(--ink)}
+.cm{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.cm span{background:var(--card);border-radius:8px;padding:1px 8px;font-size:13px}
+.cm span.good{background:#2f6d4a}.cm span.bad{background:#6d2f2f}
+.alb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;max-width:330px}
+.alb div{background:var(--card);border-radius:8px;padding:5px;font-size:12px;line-height:1.3}
+.alb img,.alb i{display:block;width:100%;aspect-ratio:200/120;border-radius:4px;background:#0d0f1f}
+.alb i{display:grid;place-items:center;font-style:normal;font-size:22px;color:#ffffff44}
+.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;width:100%;max-width:330px}
+.strip img{width:100%;border:3px solid #fffdf5;border-radius:2px}
+</style>
+</head>
+<body>
+<div id="app">
+ <header>
+  <h1>侍ねこ 撮り鉄日和</h1>
+  <div class="hb"><button id="bMute">音あり</button></div>
+ </header>
+ <div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="ov" class="on"></div>
+ </div>
+ <div id="bar">
+  <button class="side" id="bAlbum">アルバム</button>
+  <button id="bShot" aria-label="シャッター">撮る</button>
+  <button class="side" id="bHome">撮影地</button>
+ </div>
+ <p class="keys">シャッター：スペースキー　ファインダー：マウスでドラッグか ← →</p>
+</div>
+<script>
+{
+const W=360,H=520,TY=300,NY=332;
+const $=id=>document.getElementById(id);
+const cv=$('cv'),g=cv.getContext('2d');
+const UNITS={cam:{col:'#c8322a',fur:'#f0a64a',furD:'#c8762a',muz:'#fff3df',eye:'#1b1b22'}};
+const TR={
+ futsu:{n:'普通電車',sp:140,w:30,m:1,cars:4,len:70},
+ tokkyu:{n:'特急',sp:210,w:20,m:1,cars:5,len:72},
+ dangan:{n:'弾丸列車',sp:330,w:14,m:1.2,cars:6,len:80},
+ kamotsu:{n:'貨物列車',sp:110,w:16,m:1.1,cars:7,len:62},
+ sl:{n:'蒸気機関車',sp:75,w:8,m:1.5,cars:4,len:64},
+ shindai:{n:'寝台特急',sp:125,w:6,m:1.6,cars:5,len:72},
+ tenken:{n:'黄色い点検列車',sp:290,w:3,m:2,cars:5,len:78,rare:1},
+ neko:{n:'ねこ列車',sp:150,w:1.5,m:3,cars:4,len:70,rare:1}
+};
+const TK=Object.keys(TR);
+const SPOTS=[
+ {id:'ta',n:'田んぼの鉄橋',sky:['#6fb8e8','#cfe9f5'],ev:'sagi',evn:'サギが飛んだ',poles:[40,330],col:'#4f8a3a'},
+ {id:'sa',n:'桜の土手',sky:['#9fd0ee','#f3e6ee'],ev:'sakura',evn:'花吹雪',poles:[70],col:'#e9a8bf'},
+ {id:'yu',n:'雪の山あい',sky:['#8ea6c2','#dfe7ef'],ev:'snow',evn:'ダイヤモンドダスト',poles:[300],col:'#cfd9e6'},
+ {id:'um',n:'夕焼けの海',sky:['#3b3f7a','#f29a5c'],ev:'kamome',evn:'カモメが飛んだ',poles:[340],col:'#e07a4a'}
+];
+let S={phase:'title'},R=null,fx=[],time=0,flash=0,mute=false,catJump=0;
+const F={x:80,y:214,w:200,h:120};
+let album={},best={};
+try{album=JSON.parse(localStorage.getItem('neko-tori-album')||'{}')||{};best=JSON.parse(localStorage.getItem('neko-tori-best')||'{}')||{}}catch(e){}
+const saveLS=()=>{try{localStorage.setItem('neko-tori-album',JSON.stringify(album));localStorage.setItem('neko-tori-best',JSON.stringify(best))}catch(e){}};
+
+const circ=(c,x,y,r)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()};
+const ell=(c,x,y,rx,ry)=>{c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill()};
+const rr=(c,x,y,w,h,r)=>{c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)};
+function line(c,col,w,pts){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.stroke()}
+function drawUnit(c,x,y,k,lv,face,sw){
+ const u=UNITS[k];
+ c.save();c.translate(x,y);
+ c.fillStyle='rgba(0,0,0,.28)';ell(c,0,12,11,4);
+ c.scale(face,1);
+ if(lv>=3){line(c,'#5a3b1e',1.6,[-7,-2,-7,-31]);c.fillStyle='#c8322a';c.fillRect(-16,-31,9,13);c.fillStyle='#f6f1e7';circ(c,-11.5,-24.5,2.6)}
+ c.lineCap='round';line(c,UNITS[k].fur,3.6,[-7,6,-15,0,-14,-10]);c.lineCap='butt';
+ c.fillStyle='#24223a';c.fillRect(-7,3,6,9);c.fillRect(1,3,6,9);
+ c.fillStyle=u.col;rr(c,-9,-7,18,12,3);c.fill();
+ c.fillStyle='rgba(0,0,0,.25)';rr(c,-11,-7,5,7,2);c.fill();rr(c,6,-7,5,7,2);c.fill();
+ c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=1;
+ for(let i=0;i<3;i++){c.beginPath();c.moveTo(-8,-4+i*3.4);c.lineTo(8,-4+i*3.4);c.stroke()}
+ const fu=u.fur,fd=u.furD;
+ c.fillStyle=fu;c.beginPath();c.moveTo(-6,-15);c.lineTo(-7.5,-25);c.lineTo(-.5,-18);c.moveTo(6,-15);c.lineTo(7.5,-25);c.lineTo(.5,-18);c.fill();
+ c.fillStyle='#f2a0b0';c.beginPath();c.moveTo(-5.5,-17);c.lineTo(-6.6,-22.5);c.lineTo(-2.5,-18.5);c.moveTo(5.5,-17);c.lineTo(6.6,-22.5);c.lineTo(2.5,-18.5);c.fill();
+ c.fillStyle=fu;circ(c,0,-12,7);
+ if(fd){c.strokeStyle=fd;c.lineWidth=1.3;c.beginPath();c.moveTo(-6.5,-11);c.lineTo(-3.5,-11);c.moveTo(-6.5,-8.5);c.lineTo(-4,-9);c.stroke()}
+ c.fillStyle=u.muz;ell(c,3.2,-9,3.6,2.6);
+ c.fillStyle=u.eye;ell(c,.8,-12.6,1.2,1.8);ell(c,4.6,-12.6,1.2,1.8);
+ c.fillStyle='#e8798c';c.beginPath();c.moveTo(4.4,-10.4);c.lineTo(6.2,-10.4);c.lineTo(5.3,-9.3);c.fill();
+ line(c,'rgba(40,30,30,.7)',.7,[6.5,-9.5,12,-10.8]);line(c,'rgba(40,30,30,.7)',.7,[6.5,-8.6,12,-8]);
+ c.fillStyle='#26233a';c.fillRect(-7,-18,14,3);
+ c.strokeStyle=lv>=2?'#ffd34d':'#c9a03a';c.lineWidth=lv>=2?2.2:1.6;
+ c.beginPath();c.moveTo(-1,-18);c.quadraticCurveTo(-5,-21,-4.5,-26);c.moveTo(1,-18);c.quadraticCurveTo(5,-21,4.5,-26);c.stroke();
+ if(k==='ken'){
+  c.save();c.translate(7,-1);c.rotate(-1.4+sw*1.9);
+  line(c,'#e9eef5',2.2,[0,0,19,0]);line(c,'#3a2a1a',3,[-5,0,1,0]);line(c,'#c9a03a',3,[1,-2.5,1,2.5]);c.restore();
+ }else if(k==='yumi'){
+  c.strokeStyle='#6b3f1d';c.lineWidth=2.2;c.beginPath();c.arc(6,-3,12,-1.25,1.25);c.stroke();
+  const px=2+sw*7.8;line(c,'#e8e8e8',.8,[9.8,-14.4,px,-3,9.8,8.4]);
+  if(sw<.35)line(c,'#8a6a3a',1.4,[px,-3,px+16,-3]);
+ }else if(k==='yari'){
+  const e=sw*7;line(c,'#6b3f1d',2.2,[-6+e,6,20+e,-8]);
+  const tx=20+e+.88*7,ty=-8-.47*7;c.fillStyle='#e9eef5';c.beginPath();c.moveTo(tx,ty);c.lineTo(20+e+.47*2.6,-8+.88*2.6);c.lineTo(20+e-.47*2.6,-8-.88*2.6);c.fill();
+ }else if(k==='tep'){
+  c.save();c.translate(4,0);c.rotate(-.12-sw*.35);c.fillStyle='#4a2f1a';c.fillRect(-5,-2.2,11,4.4);c.fillStyle='#2b2b30';c.fillRect(5,-1.6,18,3.2);c.fillStyle='#c9a03a';c.fillRect(12,-1.8,1.5,3.6);c.restore();
+ }
+ c.restore();
+ if(lv>1){c.fillStyle='#ffd34d';for(let i=0;i<lv;i++)circ(c,x-(lv-1)*3+i*6,y+17,1.9)}
+}
+
+
+
+// ---------- 音 ----------
+let ac=null;
+function au(){try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{})}catch(e){ac=null}}
+function tone(f,d,type,v,f2,at=0){if(!ac||mute)return;const n=ac.currentTime+at,o=ac.createOscillator(),q=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);q.gain.setValueAtTime(v,n);q.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(q).connect(ac.destination);o.start(n);o.stop(n+d+.02)}
+let nbuf=null;
+function noise(d,v,hp,at=0){if(!ac||mute)return;const n=ac.currentTime+at;if(!nbuf){nbuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const a=nbuf.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}
+ const s=ac.createBufferSource(),f=ac.createBiquadFilter(),q=ac.createGain();s.buffer=nbuf;f.type='highpass';f.frequency.value=hp;q.gain.setValueAtTime(v,n);q.gain.exponentialRampToValueAtTime(.001,n+d);s.connect(f).connect(q).connect(ac.destination);s.start(n);s.stop(n+d+.02)}
+const SFX={
+ shutter:()=>{noise(.04,.25,2000);noise(.05,.2,1500,.07)},
+ chime:()=>{tone(784,.35,'sine',.08);tone(659,.5,'sine',.08,0,.3)},
+ horn:()=>{tone(392,.5,'square',.03);tone(494,.5,'square',.025)},
+ whistle:()=>tone(1200,.7,'sine',.05,1100),
+ good:()=>[660,880,1320].forEach((f,i)=>tone(f,.2,'triangle',.06,0,i*.09)),
+ meh:()=>tone(440,.25,'triangle',.05,330),
+ bad:()=>tone(300,.35,'sawtooth',.05,150)
+};
+const sfx=k=>{try{SFX[k]()}catch(e){}};
+let railT=0;
+
+// ---------- 背景 ----------
+const bgs={};
+function bg(sp){
+ if(bgs[sp.id])return bgs[sp.id];
+ const b=document.createElement('canvas');b.width=W*2;b.height=H*2;const c=b.getContext('2d');c.setTransform(2,0,0,2,0,0);
+ let seed=sp.id.charCodeAt(0)*31+7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+ const gr=c.createLinearGradient(0,0,0,TY);gr.addColorStop(0,sp.sky[0]);gr.addColorStop(1,sp.sky[1]);c.fillStyle=gr;c.fillRect(0,0,W,TY+20);
+ const hills=(col,base,amp,step)=>{c.fillStyle=col;c.beginPath();c.moveTo(0,TY);for(let x=0;x<=W;x+=step)c.lineTo(x,base-amp*(.5+.5*Math.sin(x*.013+seed%7))-rnd()*amp*.4);c.lineTo(W,TY);c.fill()};
+ if(sp.id==='ta'){
+  c.fillStyle='#fff';[[60,60],[250,90]].forEach(([x,y])=>{ell(c,x,y,26,9);ell(c,x+18,y-6,18,9)});
+  hills('#7da3b8',200,60,20);hills('#4f7d55',240,40,16);
+  c.fillStyle='#6fa04a';c.fillRect(0,250,W,TY-250);
+  for(let y=256;y<TY;y+=8){c.fillStyle=y%16?'#82b25a':'#5d9440';c.fillRect(0,y,W,3)}
+ }else if(sp.id==='sa'){
+  c.fillStyle='#fff';ell(c,90,70,30,10);
+  hills('#a9bcd0',215,40,20);
+  c.fillStyle='#8cc067';c.fillRect(0,236,W,TY-236);
+  for(let i=0;i<9;i++){const x=i*44+rnd()*10;c.fillStyle='#6b4a32';c.fillRect(x-2,215,4,26);
+   for(let k=0;k<6;k++){c.fillStyle=k%2?'#f6c6d6':'#f0a9c0';circ(c,x+(rnd()-.5)*30,206+(rnd()-.5)*18,9+rnd()*5)}}
+ }else if(sp.id==='yu'){
+  hills('#9aa9bd',170,80,24);
+  c.fillStyle='#fff';for(let x=0;x<W;x+=60){c.beginPath();c.moveTo(x+10,150);c.lineTo(x+30,112+rnd()*10);c.lineTo(x+50,150);c.fill()}
+  hills('#7f93a8',230,40,18);
+  c.fillStyle='#eef3f8';c.fillRect(0,246,W,TY-246);
+  for(let i=0;i<14;i++){const x=rnd()*W,y=228+rnd()*16;c.fillStyle='#2f4a3a';c.beginPath();c.moveTo(x-8,y+14);c.lineTo(x+8,y+14);c.lineTo(x,y-10);c.fill();c.fillStyle='#fff';c.beginPath();c.moveTo(x-4,y-2);c.lineTo(x+4,y-2);c.lineTo(x,y-10);c.fill()}
+ }else{
+  c.fillStyle='#ffd27a';circ(c,250,190,26);c.fillStyle='rgba(255,210,122,.35)';circ(c,250,190,40);
+  c.fillStyle='#2f4a7a';c.fillRect(0,214,W,TY-214);
+  for(let i=0;i<40;i++){c.fillStyle=`rgba(255,${180+rnd()*60|0},120,${.3+rnd()*.5})`;c.fillRect(220+(rnd()-.5)*90*rnd(),218+rnd()*70,10+rnd()*18,1.5)}
+  c.fillStyle='#3a3048';c.beginPath();c.moveTo(0,214);c.lineTo(0,180);c.lineTo(30,190);c.lineTo(60,214);c.fill();
+ }
+ // 線路（奥）
+ c.fillStyle='#8a7f72';c.fillRect(0,TY-2,W,12);c.fillStyle='#6b5f52';for(let x=0;x<W;x+=8)c.fillRect(x,TY+1,5,6);
+ line(c,'#3a3a40',2,[0,TY,W,TY]);line(c,'#3a3a40',1.5,[0,TY+5,W,TY+5]);
+ // 架線と電柱
+ for(const px of sp.poles){c.fillStyle='#55555e';c.fillRect(px-2,TY-70,4,72);c.fillRect(px-2,TY-70,22,3)}
+ line(c,'#2a2a30',1,[0,TY-62,W,TY-62]);
+ // 手前の地面
+ const gc=sp.id==='yu'?'#e6edf4':sp.id==='um'?'#7a6a50':sp.id==='sa'?'#79b05a':'#5f9a42';
+ c.fillStyle=gc;c.fillRect(0,TY+10,W,H-TY-10);
+ c.fillStyle='#8a7f72';c.fillRect(0,NY-2,W,14);c.fillStyle='#6b5f52';for(let x=0;x<W;x+=10)c.fillRect(x,NY+1,7,8);
+ line(c,'#3a3a40',2.5,[0,NY,W,NY]);line(c,'#3a3a40',2,[0,NY+7,W,NY+7]);
+ c.fillStyle=sp.id==='yu'?'#d8e2ec':sp.id==='um'?'#5e5240':'#4e8436';c.beginPath();c.moveTo(0,H);c.lineTo(0,420);c.quadraticCurveTo(120,396,200,430);c.quadraticCurveTo(280,452,W,440);c.lineTo(W,H);c.fill();
+ for(let i=0;i<60;i++){const x=rnd()*W,y=430+rnd()*90;line(c,sp.id==='yu'?'#c3cfdb':'#3f7029',1,[x,y,x+(rnd()-.5)*3,y-4])}
+ bgs[sp.id]=b;return b;
+}
+
+// ---------- 列車 ----------
+function wins(c,x0,len,h,col,gap=12){c.fillStyle=col;for(let x=x0-len+10;x<x0-12;x+=gap)c.fillRect(x,-h+4,gap-5,8)}
+function bogie(c,x0,len){c.fillStyle='#2a2a30';for(const bx of[x0-len+14,x0-16]){c.fillRect(bx-9,-4,18,4);circ(c,bx-5,0,2.6);circ(c,bx+5,0,2.6)}}
+function panto(c,x){line(c,'#3a3a40',1,[x-6,-34,x,-44,x+6,-34]);line(c,'#3a3a40',1.5,[x-7,-44,x+7,-44])}
+function car(c,x0,len,body,stripe,winC,h=30){c.fillStyle=body;rr(c,x0-len+1,-h-4,len-2,h,3);c.fill();c.fillStyle=stripe;c.fillRect(x0-len+1,-12,len-2,3);wins(c,x0,len,h,winC);bogie(c,x0,len);line(c,'rgba(0,0,0,.25)',1,[x0-len+1,-h-4,x0-1,-h-4])}
+function drawTrain(c,k,x,y,d,s,t){
+ const T=TR[k];c.save();c.translate(x,y);c.scale(d*s,s);
+ const L=T.len;
+ if(k==='sl'){
+  // 機関車
+  c.fillStyle='#1d1d22';rr(c,-58,-30,42,22,4);c.fill();c.fillRect(-62,-38,20,30);c.fillStyle='#2a2a30';c.fillRect(-64,-40,24,4);
+  c.fillStyle='#ffd27a';c.fillRect(-58,-34,7,6);
+  c.fillStyle='#1d1d22';c.fillRect(-26,-44,8,14);c.fillRect(-4,-22,6,10);c.fillStyle='#c9a03a';c.fillRect(-28,-46,12,3);circ(c,0,-26,3);
+  c.fillStyle='#c23b2e';for(const wx of[-50,-36,-22]){circ(c,wx,-4,7)}c.fillStyle='#1d1d22';for(const wx of[-50,-36,-22])circ(c,wx,-4,2);
+  line(c,'#9a9aa8',2,[-50,-4,-22,-4]);c.fillStyle='#2a2a30';c.fillRect(-12,-8,12,8);
+  c.fillStyle='#1d1d22';rr(c,-100,-26,36,20,3);c.fill();bogie(c,-64,36);
+  for(let i=0;i<T.cars-1;i++){const x0=-104-i*L;car(c,x0,L,'#7a3a24','#c9a03a','#ffe9b8',28)}
+ }else if(k==='kamotsu'||k==='shindai'){
+  const lc=k==='kamotsu'?'#b8402a':'#1f3a8a';
+  c.fillStyle=lc;rr(c,-58,-34,57,30,3);c.fill();c.fillStyle='#ffffff';c.fillRect(-57,-16,56,2);
+  c.fillStyle='#bfe1f2';c.fillRect(-12,-30,9,9);c.fillRect(-54,-30,9,9);c.fillStyle='#ffd27a';c.fillRect(-3,-12,2,3);bogie(c,0,58);panto(c,-30);
+  for(let i=0;i<T.cars-1;i++){const x0=-60-i*L;
+   if(k==='kamotsu'){c.fillStyle='#3a3a40';c.fillRect(x0-L+2,-8,L-4,4);bogie(c,x0,L);const cc=['#2f7d4f','#c8322a','#2a5db0','#e2b33c','#6b4aa8'][i%5];c.fillStyle=cc;c.fillRect(x0-L+4,-30,L-8,22);c.fillStyle='rgba(255,255,255,.25)';for(let k2=0;k2<5;k2++)c.fillRect(x0-L+8+k2*10,-28,2,18)}
+   else car(c,x0,L,'#1f3a8a','#e2b33c','#ffe9b8',30)}
+ }else{
+  const P={futsu:['#c9ced6','#2f7d4f','#2b3340'],tokkyu:['#f4f4f0','#c8322a','#2b3340'],dangan:['#f6f6f2','#2a5db0','#2b3340'],tenken:['#f4d23c','#2a5db0','#2b3340'],neko:['#fff3df','#f0a64a','#2b3340']}[k];
+  for(let i=1;i<T.cars;i++){const x0=-i*L;car(c,x0,L,P[0],P[1],P[2],k==='dangan'||k==='tenken'?26:30);if(k==='neko'){c.fillStyle='#f0a64a';for(let j=0;j<3;j++){const px=x0-L+16+j*20;circ(c,px,-20,3);circ(c,px-4,-25,1.5);circ(c,px,-27,1.5);circ(c,px+4,-25,1.5)}}if(i%2&&k!=='neko')panto(c,x0-L/2)}
+  const h=k==='dangan'||k==='tenken'?26:30;
+  c.fillStyle=P[0];c.beginPath();
+  if(k==='dangan'||k==='tenken'){c.moveTo(-L+1,-h-4);c.lineTo(-34,-h-4);c.quadraticCurveTo(-4,-h+2,0,-8);c.lineTo(0,-4);c.lineTo(-L+1,-4)}
+  else if(k==='tokkyu'){c.moveTo(-L+1,-h-4);c.lineTo(-16,-h-4);c.lineTo(0,-16);c.lineTo(0,-4);c.lineTo(-L+1,-4)}
+  else{c.moveTo(-L+1,-h-4);c.lineTo(-2,-h-4);c.lineTo(0,-h);c.lineTo(0,-4);c.lineTo(-L+1,-4)}
+  c.fill();c.fillStyle=P[1];c.fillRect(-L+1,-12,L-(k==='dangan'||k==='tenken'?6:2),3);
+  wins(c,0,L-(k==='futsu'||k==='neko'?0:20),h,P[2]);bogie(c,0,L);
+  c.fillStyle=P[2];if(k==='dangan'||k==='tenken'){c.beginPath();c.moveTo(-30,-h-2);c.quadraticCurveTo(-18,-h,-14,-h+6);c.lineTo(-30,-h+6);c.fill()}else if(k==='tokkyu'){c.beginPath();c.moveTo(-16,-h-2);c.lineTo(-6,-20);c.lineTo(-16,-20);c.fill()}else c.fillRect(-7,-h,6,12);
+  c.fillStyle='#fff6c0';c.fillRect(-4,-11,3,3);
+  if(k==='neko'){c.fillStyle='#f0a64a';c.beginPath();c.moveTo(-26,-h-4);c.lineTo(-22,-h-14);c.lineTo(-16,-h-4);c.moveTo(-12,-h-4);c.lineTo(-7,-h-14);c.lineTo(-2,-h-4);c.fill();
+   c.fillStyle='#1b1b22';ell(c,-16,-h+6,1.6,2.4);ell(c,-7,-h+6,1.6,2.4);c.fillStyle='#e8798c';circ(c,-3,-h+11,1.6);line(c,'#1b1b22',.8,[-2,-h+12,6,-h+10]);line(c,'#1b1b22',.8,[-2,-h+13,6,-h+15])}
+  if(k!=='neko')panto(c,-L*.55);
+ }
+ c.restore();
+}
+
+// ---------- 侍ねこ ----------
+function drawCat(){
+ const x=78,y=474-catJump*16;
+ line(g,'#2b2b30',2,[x+20,y-14,x+10,y+16]);line(g,'#2b2b30',2,[x+20,y-14,x+30,y+16]);line(g,'#2b2b30',2,[x+20,y-14,x+20,y+16]);
+ drawUnit(g,x,y,'cam',1,1,0);
+ g.fillStyle='#1b1b22';rr(g,x+8,y-24,22,13,2);g.fill();g.fillStyle='#3a3a44';circ(g,x+31,y-17.5,5);g.fillStyle='#8fd3ff';circ(g,x+31,y-17.5,2.5);g.fillStyle='#c8322a';g.fillRect(x+12,y-27,5,3);
+}
+
+// ---------- 画面 ----------
+let dpr=1,scale=1;
+function fit(){const w=cv.getBoundingClientRect().width||W;dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(w*dpr);cv.height=Math.round(w*H/W*dpr);scale=w/W}
+const ro=new ResizeObserver(fit);ro.observe(cv);fit();
+function ov(html){const o=$('ov');if(html==null){o.classList.remove('on');o.innerHTML='';return}o.innerHTML=html;o.classList.add('on');o.scrollTop=0}
+const spotBg=sp=>`background:linear-gradient(${sp.sky[0]},${sp.sky[1]} 60%,${sp.col} 60%)`;
+function titleScreen(){
+ S={phase:'title'};R=null;
+ ov(`<h2>侍ねこ <em>撮り鉄日和</em></h2><p>ファインダーの位置を決めて、列車の先頭が ▼ の所に来たらシャッター。1本の列車に1回だけ。手前の線路の列車にかぶったり、電柱が入ったりすると点が下がります。</p>
+ <p class="note">撮影地をえらんでください（1日に6本）</p>
+ <div class="spots">${SPOTS.map((sp,i)=>`<button data-s="${i}" style="${spotBg(sp)}"><b>${sp.n}</b><small>${best[sp.id]?`さいこう ${best[sp.id]}点`:'まだ撮っていない'}</small></button>`).join('')}</div>`);
+ $('ov').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{au();startDay(+b.dataset.s)});
+}
+function pickType(){const tot=TK.reduce((a,k)=>a+TR[k].w,0);let r=Math.random()*tot;for(const k of TK){r-=TR[k].w;if(r<=0)return k}return'futsu'}
+function startDay(i){
+ S={phase:'day',spot:SPOTS[i],n:0,total:0,shots:[]};S.list=Array.from({length:6},pickType);
+ if(!S.list.some(k=>TR[k].m>=1.5))S.list[3+Math.floor(Math.random()*3)]=Math.random()<.5?'sl':'shindai';
+ ov(null);nextTrain();
+}
+function nextTrain(){
+ if(S.n>=6){dayEnd();return}
+ const k=S.list[S.n],T=TR[k],d=Math.random()<.5?1:-1,len=T.cars*T.len+(k==='sl'?40:0);
+ R={k,d,len,x:d>0?-60:W+60,sp:T.sp*(.92+Math.random()*.16),stage:'ann',t:0,shot:null,near:null,ev:null};
+ S.phase='day';ov(null);sfx('chime');
+}
+function beginRun(){
+ R.stage='run';R.t=0;R.x=R.d>0?-8:W+8;sfx(R.k==='sl'?'whistle':'horn');
+ const ideal=R.d>0?F.x+F.w*.82:F.x+F.w*.18,T1=Math.abs(ideal-R.x)/R.sp;
+ if(S.n>0&&Math.random()<.35){const nd=-R.d,nsp=230,nlen=3*70*1.3,start=nd>0?-10:W+10,fc=F.x+F.w/2,dt=Math.abs(fc-start)/nsp,delta=(Math.random()-.5)*1.4;
+  R.near={d:nd,sp:nsp,len:nlen,x:start,start:Math.max(.2,T1+delta-dt),on:false}}
+ if(Math.random()<.5){const t0=Math.max(.2,T1-1.4+Math.random()*1.6);R.ev={t0,dur:2.4,dir:Math.random()<.5?1:-1}}
+}
+const evActive=()=>R&&R.ev&&R.t>=R.ev.t0&&R.t<=R.ev.t0+R.ev.dur;
+const evBirdX=()=>{const k=(R.t-R.ev.t0)/R.ev.dur;return R.ev.dir>0?-30+k*(W+60):W+30-k*(W+60)};
+function evaluate(){
+ const sp=S.spot,a=R.d>0?R.x-R.len:R.x,b=R.d>0?R.x:R.x+R.len,fl=F.x,fr=F.x+F.w;
+ const vis=Math.max(0,Math.min(b,fr)-Math.max(a,fl));const cm=[];let sc=0;
+ if(vis<20){cm.push(['列車が写っていない','bad']);return{sc:0,cm}}
+ const frontIn=R.x>=fl&&R.x<=fr,ideal=R.d>0?fl+F.w*.82:fl+F.w*.18,off=Math.abs(R.x-ideal);
+ let tim=frontIn?Math.max(0,60-off*1.25):0;
+ if(!frontIn)cm.push([R.d>0&&R.x>fr||R.d<0&&R.x<fl?'先頭が切れた':'先頭がまだ来ていない','bad']);
+ else if(off<5)cm.push(['ドンピシャ！','good']);else if(off<14)cm.push(['いいタイミング','good']);else if(off<30)cm.push(['少しずれた','']);else cm.push(['タイミングが大きくずれた','bad']);
+ const cov=Math.min(1,vis/Math.min(R.len,F.w));sc=15+tim+cov*25;
+ if(cov<.6)cm.push(['車両が少ししか入っていない','bad']);
+ if(sp.poles.some(p=>p>fl+4&&p<fr-4)){sc-=12;cm.push(['電柱が入った','bad'])}
+ if(evActive()&&(sp.ev==='sakura'||sp.ev==='snow'||(evBirdX()>fl&&evBirdX()<fr))){sc+=20;cm.push([sp.evn+'（映え）','good'])}
+ if(R.near&&R.near.on){const na=R.near.d>0?R.near.x-R.near.len:R.near.x,nb=R.near.d>0?R.near.x:R.near.x+R.near.len;if(Math.min(nb,fr)-Math.max(na,fl)>30){sc*=.25;cm.push(['手前の列車にかぶった…','bad'])}}
+ if(TR[R.k].m>1){sc*=TR[R.k].m;cm.push([`${TR[R.k].n}ボーナス ×${TR[R.k].m}`,'good'])}
+ return{sc:Math.max(0,Math.round(sc)),cm};
+}
+let capReq=false;
+function shoot(){
+ if(S.phase!=='day'||!R||R.stage!=='run'||R.shot)return;
+ R.shot=evaluate();capReq=true;flash=1;sfx('shutter');
+}
+function afterCapture(img){
+ const r=R.shot;r.img=img;S.total+=r.sc;S.shots.push({k:R.k,sc:r.sc,img});
+ const prev=album[R.k];if(r.sc>0&&(!prev||r.sc>prev.sc)){album[R.k]={sc:r.sc,img};saveLS();r.newBest=true}
+ if(r.sc>=70){catJump=1;setTimeout(()=>sfx('good'),200)}else if(r.sc>=40)setTimeout(()=>sfx('meh'),200);else setTimeout(()=>sfx('bad'),200);
+ setTimeout(()=>{if(S.phase==='day'&&R&&R.shot===r)showCard(r)},700);
+}
+function grade(sc){return sc>=110?'神写真！':sc>=85?'すばらしい':sc>=65?'いい写真':sc>=40?'まあまあ':sc>0?'ざんねん…':'失敗…'}
+function showCard(r){
+ S.phase='card';
+ ov(`<figure class="pol" style="margin:0">${r.img?`<img src="${r.img}" alt="撮った写真">`:''}<figcaption>${TR[R.k].n}・${S.spot.n}</figcaption></figure>
+ <div class="sc">${r.sc}<small>点　${grade(r.sc)}</small></div>
+ <div class="cm">${r.cm.map(([t,c])=>`<span class="${c}">${t}</span>`).join('')}</div>${r.newBest?'<p class="note">アルバムに入れました</p>':''}
+ <button class="big" id="oNext">${S.n>=5?'今日の結果へ':'次の列車へ'}</button>`);
+ $('oNext').onclick=()=>{S.n++;nextTrain()};
+}
+function missed(){
+ S.phase='card';S.shots.push({k:R.k,sc:0,img:null});sfx('bad');showMissed();
+}
+function dayEnd(){
+ S.phase='end';const sp=S.spot,nb=S.total>(best[sp.id]||0);if(nb){best[sp.id]=S.total;saveLS()}
+ const rank=S.total>=500?'撮り鉄名人':S.total>=380?'撮り鉄上級':S.total>=250?'撮り鉄見習い':'カメラ初心者';
+ ov(`<h2>今日の <em>結果</em></h2><p>${sp.n}　合計 <b style="font-size:24px;color:var(--gold)">${S.total}</b> 点${nb?'（さいこう記録！）':''}</p><p>称号：${rank}</p>
+ <div class="strip">${S.shots.filter(s=>s.img).map(s=>`<img src="${s.img}" alt="${TR[s.k].n}">`).join('')}</div>
+ <div class="row"><button class="big" id="oAgain">同じ所でもう一度</button></div><div class="row"><button class="sub" id="oHome">撮影地をえらぶ</button><button class="sub" id="oAlb">アルバム</button></div>`);
+ const i=SPOTS.indexOf(sp);$('oAgain').onclick=()=>startDay(i);$('oHome').onclick=titleScreen;$('oAlb').onclick=albumScreen;
+}
+function showMissed(){ov(`<h2>撮りのがした…</h2><p>${TR[R.k].n}が行ってしまいました。</p><button class="big" id="oNext">${S.n>=5?'今日の結果へ':'次の列車へ'}</button>`);$('oNext').onclick=()=>{S.n++;nextTrain()}}
+function albumScreen(){
+ if(S.phase==='album'||(S.phase==='day'&&R&&R.stage==='run'))return;
+ const ph=S.phase;S.phase='album';const got=TK.filter(k=>album[k]).length;
+ ov(`<h2>アルバム</h2><p class="note">${got} / ${TK.length} しゅるい</p><div class="alb">${TK.map(k=>album[k]?`<div><img src="${album[k].img}" alt="${TR[k].n}">${TR[k].n}・${album[k].sc}点</div>`:`<div><i>？</i>${TR[k].rare?'？？？':TR[k].n}</div>`).join('')}</div><button class="big" id="oBack">もどる</button>`);
+ $('oBack').onclick=()=>{S.phase=ph;if(ph==='title')titleScreen();else if(ph==='end')dayEnd();else if(ph==='card'){if(R.shot)showCard(R.shot);else showMissed()}else ov(null)};
+}
+
+// ---------- 入力 ----------
+let drag=null;
+const toL=e=>{const b=cv.getBoundingClientRect();return[(e.clientX-b.left)/b.width*W,(e.clientY-b.top)/b.height*H]};
+const canAim=()=>S.phase==='day'&&R&&R.stage==='ann';
+cv.addEventListener('pointerdown',e=>{au();if(!canAim())return;const[x]=toL(e);drag={id:e.pointerId,dx:x-F.x};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id||!canAim())return;const[x]=toL(e);F.x=Math.max(4,Math.min(W-4-F.w,x-drag.dx))});
+const dend=e=>{if(drag&&e.pointerId===drag.id)drag=null};cv.addEventListener('pointerup',dend);cv.addEventListener('pointercancel',dend);
+$('bShot').addEventListener('pointerdown',e=>{e.preventDefault();au();shoot()});
+$('bShot').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();shoot()}});
+$('bAlbum').onclick=()=>{au();albumScreen()};
+$('bHome').onclick=()=>{if(S.phase==='album'||(S.phase==='day'&&R&&R.stage==='run'))return;titleScreen()};
+$('bMute').onclick=()=>{au();mute=!mute;$('bMute').textContent=mute?'音なし':'音あり'};
+const keys={};
+addEventListener('keydown',e=>{const k=e.key;if(k===' '){e.preventDefault();au();if(!e.repeat)shoot()}keys[k]=true;
+ if(k==='Enter'){const b=$('ov').querySelector('#oNext,#oAgain');if(b&&$('ov').classList.contains('on')){e.preventDefault();b.click()}}});
+addEventListener('keyup',e=>{keys[e.key]=false});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+
+// ---------- 動き ----------
+function update(dt){
+ time+=dt;if(flash>0)flash=Math.max(0,flash-dt*3);if(catJump>0)catJump=Math.max(0,catJump-dt*2.5);
+ if(S.phase==='day'&&R){
+  if(R.stage==='ann'){R.t+=dt;if(canAim()){const v=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);F.x=Math.max(4,Math.min(W-4-F.w,F.x+v*160*dt))}if(R.t>=3.2)beginRun()}
+  else if(R.stage==='run'){
+   R.t+=dt;R.x+=R.d*R.sp*dt;railT-=dt;if(railT<=0){railT=.22;if(ac&&!mute)noise(.05,.025,300)}
+   if(R.k==='sl'&&Math.random()<.5)fx.push({ty:'smoke',x:R.x-R.d*26,y:TY-46,t:0,life:1.4,vx:-R.d*30});
+   const n=R.near;if(n){if(!n.on&&R.t>=n.start)n.on=true;if(n.on)n.x+=n.d*n.sp*dt}
+   if(R.ev&&S.spot.ev==='sakura'&&evActive()&&Math.random()<.9)fx.push({ty:'petal',x:Math.random()*W,y:-5,t:0,life:3,vx:-20+Math.random()*40,vy:60+Math.random()*40});
+   if(R.ev&&S.spot.ev==='snow'&&evActive()&&Math.random()<.8)fx.push({ty:'spark',x:Math.random()*W,y:Math.random()*TY,t:0,life:.8});
+   const gone=R.d>0?R.x-R.len>W+20:R.x+R.len<-20;
+   if(gone&&!(n&&n.on&&(n.d>0?n.x-n.len<W:n.x+n.len>0))){R.stage='done';if(!R.shot)missed()}
+  }
+ }
+ for(const f of fx){f.t+=dt;if(f.vx){f.x+=f.vx*dt}if(f.vy)f.y+=f.vy*dt;if(f.ty==='smoke')f.y-=20*dt}fx=fx.filter(f=>f.t<f.life);
+}
+function drawScene(){
+ const sp=S.spot||SPOTS[0];
+ g.drawImage(bg(sp),0,0,W,H);
+ if(R&&R.stage!=='ann')drawTrain(g,R.k,R.x,TY,R.d,1,time);
+ for(const f of fx){const k=f.t/f.life;g.globalAlpha=Math.max(0,1-k);
+  if(f.ty==='smoke'){g.fillStyle='#d8d8dc';circ(g,f.x,f.y,6+k*18)}
+  else if(f.ty==='petal'){g.fillStyle='#f6c6d6';ell(g,f.x+Math.sin(f.t*5)*6,f.y,3,2)}
+  else if(f.ty==='spark'){g.fillStyle='#fff';const s=2+Math.sin(k*Math.PI)*2;g.fillRect(f.x-s,f.y-.5,s*2,1);g.fillRect(f.x-.5,f.y-s,1,s*2)}
+  g.globalAlpha=1}
+ if(R&&R.ev&&evActive()&&(sp.ev==='sagi'||sp.ev==='kamome')){const bx=evBirdX();for(let i=0;i<4;i++){const x=bx-R.ev.dir*i*18,y=214+i*6+Math.sin(time*6+i)*3,fl=Math.sin(time*10+i)*4;line(g,sp.ev==='sagi'?'#ffffff':'#f6f1e7',2,[x-7,y-fl,x,y,x+7,y-fl])}}
+ if(R&&R.near&&R.near.on)drawTrain(g,'futsu',R.near.x,NY,R.near.d,1.3,time);
+}
+function draw(){
+ g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);
+ const m=scale*dpr;g.setTransform(m,0,0,m,0,0);
+ drawScene();
+ if(capReq){capReq=false;const pc=document.createElement('canvas');pc.width=320;pc.height=192;const c=pc.getContext('2d');
+  c.drawImage(cv,F.x*m,F.y*m,F.w*m,F.h*m,0,0,320,192);let img='';try{img=pc.toDataURL('image/jpeg',.72)}catch(e){}afterCapture(img)}
+ if(S.phase==='day'||S.phase==='card'){
+  g.fillStyle='rgba(13,15,31,.42)';g.fillRect(0,0,W,F.y);g.fillRect(0,F.y+F.h,W,H-F.y-F.h);g.fillRect(0,F.y,F.x,F.h);g.fillRect(F.x+F.w,F.y,W-F.x-F.w,F.h);
+  g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1;for(let i=1;i<3;i++){g.beginPath();g.moveTo(F.x+F.w*i/3,F.y);g.lineTo(F.x+F.w*i/3,F.y+F.h);g.moveTo(F.x,F.y+F.h*i/3);g.lineTo(F.x+F.w,F.y+F.h*i/3);g.stroke()}
+  g.strokeStyle='#fff';g.lineWidth=2.5;const cl=14;[[F.x,F.y,1,1],[F.x+F.w,F.y,-1,1],[F.x,F.y+F.h,1,-1],[F.x+F.w,F.y+F.h,-1,-1]].forEach(([x,y,sx,sy])=>{g.beginPath();g.moveTo(x+sx*cl,y);g.lineTo(x,y);g.lineTo(x,y+sy*cl);g.stroke()});
+  if(R){const ix=R.d>0?F.x+F.w*.82:F.x+F.w*.18;g.fillStyle='#ffd34d';g.beginPath();g.moveTo(ix-6,F.y-10);g.lineTo(ix+6,F.y-10);g.lineTo(ix,F.y-2);g.fill();g.strokeStyle='rgba(255,211,77,.45)';g.setLineDash([3,4]);g.beginPath();g.moveTo(ix,F.y);g.lineTo(ix,F.y+F.h);g.stroke();g.setLineDash([])}
+  drawCat();
+  g.font='900 14px "Zen Maru Gothic",sans-serif';g.lineWidth=3;g.strokeStyle='#0d0f1f';g.fillStyle='#fff';
+  const txt=(s,x,y,al)=>{g.textAlign=al;g.strokeText(s,x,y);g.fillText(s,x,y)};
+  txt(S.spot.n,10,22,'left');txt(`${Math.min(6,S.n+1)}本目 / 6`,W/2,22,'center');txt(`合計 ${S.total}`,W-10,22,'right');
+  if(R&&R.stage==='ann'){const T=TR[R.k];g.fillStyle='#0d0f1fd8';rr(g,30,50,W-60,74,12);g.fill();g.fillStyle='#e2b33c';g.font='14px "Zen Maru Gothic",sans-serif';g.textAlign='center';g.fillText('まもなく列車が通ります',W/2,72);
+   g.font='26px "Yuji Syuku",serif';g.fillStyle='#fff';g.fillText(T.rare?'？？？（臨時列車）':T.n,W/2,104);
+   g.font='900 13px "Zen Maru Gothic",sans-serif';g.fillStyle='#f6f1e7cc';g.fillText(R.d>0?'左から 右へ →':'← 右から 左へ',W/2,120);
+   g.fillStyle='#f6f1e7';g.font='900 13px "Zen Maru Gothic",sans-serif';g.fillText('ファインダーをドラッグして構図を決めよう',W/2,F.y+F.h+22)}
+ }
+ if(flash>0){g.fillStyle=`rgba(255,255,255,${flash})`;g.fillRect(0,0,W,H)}
+}
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;update(dt);draw();
+ $('bShot').disabled=!(S.phase==='day'&&R&&R.stage==='run'&&!R.shot);requestAnimationFrame(loop)}
+titleScreen();requestAnimationFrame(t=>{last=t;loop(t)});
+}
+</script>
+</body>
+</html>

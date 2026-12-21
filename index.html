@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>侍ねこ コレクション</title>
+<meta name="claude:search" content="侍ねこシリーズのゲームを一つの画面から選んで遊べるコレクション。タワーディフェンス「侍ねこの砦」「侍ねこ 文武両道」、アクション「侍ねこ 斬り込み」、サバイバー系「侍ねこ 千人斬り」、撮り鉄ゲーム「侍ねこ 撮り鉄日和」、電車の運転ゲーム「侍ねこ 運転日和」の6作品。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#191c33;--ink:#f6f1e7;--red:#c8322a;--gold:#e2b33c;--card:#262b4c;--line:#3a4170}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Maru Gothic",system-ui,sans-serif;font-weight:700;-webkit-tap-highlight-color:transparent;
+ background-image:radial-gradient(circle at 50% -10%,#c8322a44 0,transparent 55%),repeating-linear-gradient(90deg,transparent 0 46px,#ffffff06 46px 48px)}
+main{max-width:980px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 14px max(24px,env(safe-area-inset-bottom))}
+header{text-align:center;margin:6px 0 18px}
+h1{font-family:"Yuji Syuku",serif;font-weight:400;font-size:clamp(30px,8vw,46px);line-height:1.1;margin:0}
+h1 em{font-style:normal;color:var(--gold)}
+header p{margin:6px 0 0;font-size:14px;color:#f6f1e7bb}
+#list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+@media(min-width:620px){#list{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}
+.g{display:flex;flex-direction:column;height:100%;width:100%;text-align:left;font:inherit;color:inherit;border:0;padding:0;cursor:pointer;background:var(--card);border-radius:14px;overflow:hidden;box-shadow:0 4px 0 #0d0f1f;transition:transform .15s}
+.g:hover{transform:translateY(-3px)}
+.g:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.g img{display:block;width:100%;aspect-ratio:360/300;object-fit:cover;object-position:top;background:#0d0f1f}
+.g .b{padding:8px 10px 12px;display:flex;flex-direction:column;gap:3px;flex:1}
+.g .tag{align-self:flex-start;font-size:11px;background:#0d0f1f;color:var(--gold);border-radius:6px;padding:1px 7px}
+.g .new{background:var(--red);color:#fff;margin-left:4px}
+.g h2{font-family:"Yuji Syuku",serif;font-weight:400;font-size:20px;line-height:1.2;margin:2px 0 0}
+.g p{margin:0;font-size:12.5px;line-height:1.45;color:#f6f1e7cc}
+footer{margin-top:22px;text-align:center;font-size:12px;color:#f6f1e788}
+#player{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:10}
+#player[hidden]{display:none}
+#bar{display:flex;align-items:center;gap:8px;padding:max(4px,env(safe-area-inset-top)) 8px 4px;background:#0d0f1f;flex:none}
+#bar button{font:inherit;color:inherit;border:0;background:var(--card);border-radius:9px;min-height:34px;padding:2px 12px;font-size:13px;cursor:pointer}
+#bar span{font-family:"Yuji Syuku",serif;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#frame{flex:1;width:100%;border:0;display:block;background:var(--bg)}
+</style>
+</head>
+<body>
+<main>
+ <header>
+  <h1>侍ねこ <em>コレクション</em></h1>
+  <p>遊びたい作品をえらんでね</p>
+ </header>
+ <ul id="list"></ul>
+ <footer>侍ねこシリーズ・全<span id="cnt"></span>作品</footer>
+</main>
+<div id="player" hidden>
+ <div id="bar"><button id="back">◀ もどる</button><span id="ptitle"></span></div>
+</div>
+<script>
+{
+const GAMES=[
+ {id:'bunbu',title:'侍ねこ 文武両道',tag:'タワーディフェンス',isNew:true,desc:'レベル5で進化！ 図鑑と豆知識で、遊びながら歴史やことばも覚えられる。'},
+ {id:'toride',title:'侍ねこの砦',tag:'タワーディフェンス',desc:'侍ねこを並べて、押し寄せる敵から城を守る。シリーズ第1作。'},
+ {id:'kirikomi',title:'侍ねこ 斬り込み',tag:'アクション',desc:'侍ねこを動かして、斬る・ダッシュ・一閃で敵の群れを切り開く。'},
+ {id:'sennin',title:'侍ねこ 千人斬り',tag:'サバイバー',desc:'武器はおまかせ。レベルを上げて技を選び、8分間生きのびる。'},
+ {id:'toritetsu',title:'侍ねこ 撮り鉄日和',tag:'撮影',desc:'ファインダーを決めて、走ってくる列車をベストな瞬間に撮る。'},
+ {id:'unten',title:'侍ねこ 運転日和',tag:'運転',desc:'運転士になって、駅の停止位置にぴったり止めよう。'}
+];
+const $=id=>document.getElementById(id);
+$('cnt').textContent=GAMES.length;
+$('list').innerHTML=GAMES.map(g=>`<li><button class="g" data-id="${g.id}"><img src="thumbs/${g.id}.jpg" alt="" width="360" height="300" loading="lazy"><span class="b"><span><span class="tag">${g.tag}</span>${g.isNew?'<span class="tag new">NEW</span>':''}</span><h2>${g.title}</h2><p>${g.desc}</p></span></button></li>`).join('');
+document.querySelectorAll('.g').forEach(b=>b.onclick=()=>{pushed=true;location.hash=b.dataset.id});
+let last=null,pushed=false;
+function route(){
+ const g=GAMES.find(x=>x.id===location.hash.slice(1));
+ if(g){$('ptitle').textContent=g.title;const src=`games/${g.id}.html`;let f=$('frame');if(!f||f.dataset.src!==src){if(f)f.remove();f=document.createElement('iframe');f.id='frame';f.title=g.title;f.allow='autoplay; fullscreen';f.dataset.src=src;f.src=src;$('player').appendChild(f)}$('player').hidden=false;document.title=g.title;last=g.id;setTimeout(()=>{try{$('frame').focus()}catch(e){}},50)}
+ else{pushed=false;$('player').hidden=true;const f=$('frame');if(f)f.remove();document.title='侍ねこ コレクション';if(last){const b=document.querySelector(`.g[data-id="${last}"]`);if(b)b.focus({preventScroll:false})}}
+}
+$('back').onclick=()=>{if(pushed){pushed=false;history.back()}else location.hash=''};
+addEventListener('hashchange',route);route();
+}
+</script>
+</body>
+</html>
