@@ -4,6 +4,7 @@
 
 | 作品 | ジャンル | ファイル |
 |---|---|---|
+| 侍ねこ 飛行日和 | 飛行機の操縦 | `games/hikou.html` |
 | 侍ねこ 文武両道 | タワーディフェンス（進化・図鑑・豆知識） | `games/bunbu.html` |
 | 侍ねこの砦 | タワーディフェンス | `games/toride.html` |
 | 侍ねこ 斬り込み | アクション | `games/kirikomi.html` |

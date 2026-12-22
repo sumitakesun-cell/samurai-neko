@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>侍ねこ 飛行日和</title>
+<meta name="claude:search" content="猫の侍がパイロットになる飛行機の操縦ゲーム。スロットルで速さを、機首上げ・機首下げで高さを調節して、滑走路から離陸し、空の輪をくぐり、山をこえて次の空港へ。着陸の目安のライトを見ながら、ふんわり着陸できると高得点。3つの空路を飛ぶ、横から見た2Dの飛行機ミニゲーム。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14162a;--ink:#f6f1e7;--red:#c8322a;--gold:#e2b33c;--card:#262b4c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Maru Gothic",system-ui,sans-serif;font-weight:700;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;
+ background-image:radial-gradient(circle at 50% -10%,#2a6fb044 0,transparent 55%)}
+#app{max-width:520px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;justify-content:center;gap:7px;padding:max(6px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1,h2{font-family:"Yuji Syuku",serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:21px;white-space:nowrap}
+.hb button{background:var(--card);border-radius:10px;padding:4px 12px;min-height:36px;font-size:13px}
+#stage{position:relative;align-self:center;flex:none;width:min(100%,max(240px,calc((100dvh - 170px)*.6923)))}
+#cv{display:block;width:100%;aspect-ratio:360/520;border-radius:12px;touch-action:none;box-shadow:0 0 0 3px #0d0f1f,0 0 0 6px #2a6fb0}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#bar button{border-radius:13px;min-height:58px;font-size:17px;line-height:1.15;white-space:nowrap}
+#bar small{display:block;font-size:11px;opacity:.85}
+#bPu,#bPd{background:#2a6fb0;box-shadow:0 4px 0 #17406b}
+#bTd{background:var(--card);box-shadow:0 4px 0 #14182f}
+#bTu{background:var(--red);box-shadow:0 4px 0 #7d1c16}
+#bar button.on,#bar button:active{transform:translateY(3px);box-shadow:none;filter:brightness(1.15)}
+.keys{font-size:12px;color:#f6f1e799;text-align:center;margin:0}
+@media(hover:none){.keys{display:none}}
+#ov{position:absolute;inset:0;background:#0d0f1fe6;border-radius:12px;display:none;flex-direction:column;align-items:center;justify-content:flex-start;gap:9px;padding:14px;text-align:center;overflow:auto}
+#ov.on{display:flex}
+#ov>:first-child{margin-top:auto}#ov>:last-child{margin-bottom:auto}
+#ov h2{font-size:clamp(28px,9vw,38px);white-space:nowrap}
+#ov h2 em{font-style:normal;color:var(--gold)}
+#ov p{margin:0;font-size:14px;max-width:30em}
+#ov .note{font-size:12.5px;color:#f6f1e7aa}
+#ov .big{background:var(--red);font-family:"Yuji Syuku",serif;font-size:22px;padding:8px 30px;border-radius:12px;box-shadow:0 5px 0 #7d1c16;min-height:50px;touch-action:manipulation}
+#ov table{border-collapse:collapse;font-size:13.5px;width:100%;max-width:300px}
+#ov td{padding:3px 6px;border-bottom:1px solid #ffffff22;text-align:left}
+#ov td:last-child{text-align:right;color:var(--gold);white-space:nowrap}
+#ov .tip{background:#f6f1e7;color:#1b1b22;border-radius:12px;padding:8px 12px;font-size:13px;text-align:left;max-width:310px;line-height:1.5}
+#ov .tip b{display:block;color:var(--red);font-size:12px}
+#ov ol{margin:0;padding:0 0 0 1.4em;text-align:left;font-size:13.5px}
+</style>
+</head>
+<body>
+<div id="app">
+ <header>
+  <h1>侍ねこ 飛行日和</h1>
+  <div class="hb"><button id="bMute">音あり</button></div>
+ </header>
+ <div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="ov" class="on"></div>
+ </div>
+ <div id="bar">
+  <button id="bPu" aria-label="機首上げ（押しているあいだ）">▲ 上げ<small>機首上げ</small></button>
+  <button id="bPd" aria-label="機首下げ（押しているあいだ）">▼ 下げ<small>機首下げ</small></button>
+  <button id="bTd" aria-label="スロットルを下げる">− 減速<small>スロットル</small></button>
+  <button id="bTu" aria-label="スロットルを上げる">＋ 加速<small>スロットル</small></button>
+ </div>
+ <p class="keys">↑↓ 機首上げ・下げ（押しているあいだ）　W / S スロットル</p>
+</div>
+<script>
+{
+const W=360,H=520,VH=322,GY=284;
+const $=id=>document.getElementById(id);
+const cv=$('cv'),g=cv.getContext('2d');
+const STALL=140,CEIL=320,RWY=900;
+// ---------- 空路 ----------
+const LEGS=[
+ {from:'ねこ空港',to:'またたび島',L:5200,sea:[[1250,4150]],mts:[],
+  rings:[[1500,80],[2100,120],[2700,150],[3300,110],[3800,70]]},
+ {from:'またたび島',to:'肉球高原',L:7000,sea:[[900,1500]],mts:[[2200,700,150],[3400,500,110],[4700,800,190]],
+  rings:[[1600,90],[2200,200],[2850,130],[3400,160],[4100,90],[4700,240]]},
+ {from:'肉球高原',to:'かつお浜空港',L:7200,sea:[[5300,6100]],mts:[[1800,600,170],[3000,900,220],[4300,500,140]],
+  rings:[[1300,100],[1800,220],[2450,150],[3000,270],[3600,140],[4300,190],[5000,110],[5700,80]]}
+];
+const TIPS=[
+ '飛行機は、翼に風が当たって生まれる「揚力」で浮かぶよ。速さが足りないと揚力も足りず、うまく飛べなくなる。これを「失速」というんだ。',
+ '滑走路の横の4つのライト（PAPI）は、白2つ・赤2つなら着陸にちょうどよい角度。白が多いと高すぎ、赤が多いと低すぎのしるしだよ。',
+ '滑走路の端に書かれた数字は向きを表すよ。「34」なら方位340度で、だいたい北北西を向いているということなんだ。',
+ '飛行機はなるべく向かい風に向かって離着陸するよ。翼に当たる風は強いまま、地面に対しての速さをおさえられるからだ。',
+ '世界で初めて動力つきの飛行機で飛んだのはライト兄弟。1903年、アメリカで12秒間、約36mを飛んだよ。'
+];
+const terr=(leg,x)=>{let h=0;for(const[c,w,mh]of leg.mts){const d=Math.abs(x-c);if(d<w/2)h=Math.max(h,mh*(1-d/(w/2)))}return h};
+const isSea=(leg,x)=>leg.sea.some(([a,b])=>x>a&&x<b);
+const onRwy=(leg,x)=>(x>=0&&x<=RWY)||(x>=leg.L-RWY&&x<=leg.L+40);
+const AIM=leg=>leg.L-RWY+150; // ねらう接地点
+// ---------- 音 ----------
+let ac=null,mute=false,eng=null;
+function au(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();
+  const o=ac.createOscillator(),o2=ac.createOscillator(),f=ac.createBiquadFilter(),q=ac.createGain();o.type='sawtooth';o2.type='square';f.type='lowpass';f.frequency.value=700;q.gain.value=0;o.connect(f);o2.connect(f);f.connect(q).connect(ac.destination);o.start();o2.start();eng={o,o2,q}}
+ if(ac.state==='suspended')ac.resume().catch(()=>{})}catch(e){ac=null}}
+function tone(f,d,type,v,f2,at=0){if(!ac||mute)return;const n=ac.currentTime+at,o=ac.createOscillator(),q=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);q.gain.setValueAtTime(v,n);q.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(q).connect(ac.destination);o.start(n);o.stop(n+d+.02)}
+let nbuf=null;
+function noise(d,v,hp,at=0){if(!ac||mute)return;const n=ac.currentTime+at;if(!nbuf){nbuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const a=nbuf.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}
+ const s=ac.createBufferSource(),f=ac.createBiquadFilter(),q=ac.createGain();s.buffer=nbuf;f.type='highpass';f.frequency.value=hp;q.gain.setValueAtTime(v,n);q.gain.exponentialRampToValueAtTime(.001,n+d);s.connect(f).connect(q).connect(ac.destination);s.start(n);s.stop(n+d+.02)}
+const SFX={
+ click:()=>tone(1500,.035,'square',.035),
+ ring:()=>[988,1319,1760].forEach((f,i)=>tone(f,.16,'triangle',.06,0,i*.06)),
+ warn:()=>tone(1100,.1,'square',.04),
+ stall:()=>tone(420,.12,'sawtooth',.05),
+ touch:()=>{noise(.18,.08,500);tone(140,.15,'sine',.08,70)},
+ hard:()=>{noise(.4,.16,200);tone(90,.3,'sine',.14,40)},
+ good:()=>[660,880,1320].forEach((f,i)=>tone(f,.2,'triangle',.06,0,i*.09)),
+ bad:()=>tone(300,.4,'sawtooth',.05,140),
+ chime:()=>{tone(784,.4,'sine',.07);tone(1047,.6,'sine',.07,0,.3)}
+};
+const sfx=k=>{try{SFX[k]()}catch(e){}};
+function engine(){if(!eng||!ac)return;const n=ac.currentTime,on=!mute&&S.phase==='fly';
+ eng.o.frequency.setTargetAtTime(48+S.thr*16+S.v*.12,n,.15);eng.o2.frequency.setTargetAtTime(96+S.thr*32+S.v*.24,n,.15);
+ eng.q.gain.setTargetAtTime(on?.012+S.thr*.007:0,n,.2)}
+
+// ---------- 状態 ----------
+let S={phase:'title'},time=0,msg=null,fx=[],held={u:0,d:0},total=[];
+const leg=()=>LEGS[S.li];
+function startLeg(i){
+ S={phase:'fly',li:i,x:60,alt:0,v:0,vy:0,pit:0,thr:0,air:false,landed:false,done:false,rings:0,passed:[],rows:[],warnT:0,stallT:0,shake:0,score:0,tdInfo:null,crash:false};
+ held={u:0,d:0};fx=[];ov(null);
+ msg={t:`${LEGS[i].from} → ${LEGS[i].to}`,sub:'＋加速でスロットルを上げて走りだそう',life:4};
+}
+function newGame(){total=[];startLeg(0)}
+
+// ---------- 画面の大きさ ----------
+let dpr=1,scale=1;
+function fit(){const w=cv.getBoundingClientRect().width||W;dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(w*dpr);cv.height=Math.round(w*H/W*dpr);scale=w/W}
+const ro=new ResizeObserver(fit);ro.observe(cv);fit();
+function ov(html){const o=$('ov');if(html==null){o.classList.remove('on');o.innerHTML='';return}o.innerHTML=html;o.classList.add('on')}
+const bestGet=()=>{try{return +localStorage.getItem('neko-hikou-best')||0}catch(e){return 0}};
+function titleScreen(){
+ S={phase:'title'};const b=bestGet();
+ ov(`<h2>侍ねこ <em>飛行日和</em></h2><p>侍ねこがパイロットになって、3つの空路を飛びます。</p>
+ <p>＋加速でスロットルを上げて走り、${STALL}km/hをこえたら▲上げで離陸。金の輪をくぐって、次の空港の滑走路に<b style="color:var(--gold)">ふんわり着陸</b>しよう。</p>
+ <p class="note">▲▼は押しているあいだだけ機首が動き、はなすと水平にもどります。スロットルを下げて遅くすると、ゆっくり高度が下がるよ。遅すぎると失速するので注意。</p>
+ <button class="big" id="oGo">離陸する！</button>${b?`<p class="note">これまでの最高：${b}点</p>`:''}`);
+ $('oGo').onclick=()=>{au();newGame()};
+}
+function legEnd(){
+ S.phase='legend';sfx('chime');total.push({n:`${leg().from}→${leg().to}`,sc:S.score});
+ const last=S.li>=LEGS.length-1;
+ ov(`<h2>${S.crash?'<em>不時着</em>…':`${leg().to} <em>到着</em>`}</h2>
+ <table>${S.rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}<tr><td><b>この空路の点数</b></td><td><b>${S.score}点</b></td></tr></table>
+ <div class="tip"><b>機長ねこの豆知識</b>${TIPS[S.li%TIPS.length]}</div>
+ <button class="big" id="oGo">${last?'結果を見る':'次の空路へ'}</button>`);
+ $('oGo').onclick=()=>{au();last?finalScreen():startLeg(S.li+1)};
+}
+function finalScreen(){
+ const sum=total.reduce((a,r)=>a+r.sc,0);let b=bestGet();if(sum>b){b=sum;try{localStorage.setItem('neko-hikou-best',sum)}catch(e){}}
+ const rank=sum>=340?'名パイロット':sum>=250?'ベテランパイロット':sum>=150?'一人前のパイロット':'見習いパイロット';
+ S={phase:'end'};sfx('good');
+ ov(`<h2>おつかれ<em>さま</em>！</h2><table>${total.map(r=>`<tr><td>${r.n}</td><td>${r.sc}点</td></tr>`).join('')}</table>
+ <p>合計 <b style="font-size:26px;color:var(--gold)">${sum}</b> 点　${rank}</p><div class="tip"><b>機長ねこの豆知識</b>${TIPS[3+Math.floor(Math.random()*2)]}</div><p class="note">これまでの最高：${b}点</p>
+ <button class="big" id="oGo">もう一度飛ぶ</button>`);
+ $('oGo').onclick=()=>{au();newGame()};
+}
+
+// ---------- 操作 ----------
+function setThr(t){if(S.phase!=='fly')return;const n=Math.max(0,Math.min(5,t));if(n!==S.thr){S.thr=n;sfx('click')}}
+function holdBtn(id,key){const b=$(id);
+ const on=e=>{e.preventDefault();au();held[key]=1;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}};
+ const off=()=>{held[key]=0;b.classList.remove('on')};
+ b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off);
+ b.addEventListener('contextmenu',e=>e.preventDefault())}
+holdBtn('bPu','u');holdBtn('bPd','d');
+$('bTu').addEventListener('pointerdown',e=>{e.preventDefault();au();setThr(S.thr+1)});
+$('bTd').addEventListener('pointerdown',e=>{e.preventDefault();au();setThr(S.thr-1)});
+$('bTu').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setThr(S.thr+1)}});
+$('bTd').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setThr(S.thr-1)}});
+$('bMute').onclick=()=>{au();mute=!mute;$('bMute').textContent=mute?'音なし':'音あり'};
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();
+ if(e.target.closest&&e.target.closest('button')&&(k==='enter'||k===' '))return;
+ if(['arrowup','arrowdown',' '].includes(k))e.preventDefault();au();
+ if(k==='arrowup')held.u=1;else if(k==='arrowdown')held.d=1;
+ else if(k==='w'||k==='arrowright')setThr(S.thr+1);else if(k==='s'||k==='arrowleft')setThr(S.thr-1);
+ else if((k==='enter'||k===' ')&&$('ov').classList.contains('on')){const b=$('oGo');if(b)b.click()}});
+addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='arrowup')held.u=0;else if(k==='arrowdown')held.d=0});
+addEventListener('blur',()=>{held={u:0,d:0}});
+
+// ---------- 動き ----------
+const glideAlt=x=>Math.max(0,(AIM(leg())-x)*.0524); // 3度の進入角
+function papi(){const d=S.alt-glideAlt(S.x);return d>30?4:d>10?3:d>-10?2:d>-30?1:0}
+function addRow(t,sc){S.rows.push([t,sc>0?`+${sc}点`:sc<0?`${sc}点`:'0点']);S.score+=sc}
+function touchdown(){
+ const L=leg().L,sink=-S.vy;S.vy=0;S.air=false;S.alt=0;
+ if(S.x<L-RWY-20){return} // 出発した滑走路にもどった
+ S.landed=true;S.pit=Math.max(0,Math.min(6,S.pit));
+ let t,sc;if(sink<=1.5){t='ふんわり着陸';sc=50}else if(sink<=3){t='上手な着陸';sc=35}else if(sink<=5){t='ドスン着陸';sc=15}else{t='ハードランディング';sc=5}
+ addRow(`${t}（${sink.toFixed(1)}m/s）`,sc);
+ if(S.x<=L-RWY+300){addRow('接地ゾーンに着地',20)}else addRow('接地ゾーンをこえた',0);
+ if(S.v>220)addRow('速すぎる着陸',-10);
+ if(sc>=35){sfx('touch');setTimeout(()=>sfx('good'),200)}else{sfx('hard');S.shake=.5}
+ msg={t,sub:'−減速でスロットルを0にするとブレーキ',life:3.5};
+}
+function crash(why){S.rows.unshift([`金の輪 ${S.rings}/${leg().rings.length}`,`+${S.rings*10}点`]);S.crash=true;S.done=true;S.v=0;S.vy=0;S.air=false;S.shake=.8;sfx('bad');addRow(why,0);fx.push({ty:'smoke',x:S.x,a:S.alt,t:0,life:1.6});msg={t:'不時着…',sub:why,life:2.2};setTimeout(()=>{if(S.phase==='fly')legEnd()},2200)}
+function update(dt){
+ time+=dt;if(msg){msg.life-=dt;if(msg.life<=0)msg=null}
+ for(const f of fx)f.t+=dt;fx=fx.filter(f=>f.t<f.life);
+ if(S.phase!=='fly'){engine();return}
+ if(S.shake>0)S.shake=Math.max(0,S.shake-dt);
+ if(S.done){engine();return}
+ const Lg=leg(),T=S.thr/5;
+ // 機首
+ const pr=held.u&&!held.d?1:held.d&&!held.u?-1:0;
+ if(pr)S.pit+=pr*28*dt;else S.pit+=(0-S.pit)*Math.min(1,dt*2.2);
+ S.pit=Math.max(-18,Math.min(20,S.pit));
+ if(!S.air)S.pit=Math.max(0,Math.min(S.landed?6:12,S.pit));
+ const th=S.pit*Math.PI/180;
+ // 速さ（km/h/秒）
+ let a=14*T-14*(S.v/300)**2-(S.air?21*Math.sin(th):0);
+ if(!S.air){a-=T===0&&S.v>0?(S.landed?11:6):1}
+ S.v=Math.max(0,S.v+a*dt);
+ const vms=S.v/3.6;
+ if(S.air){
+  const sink=Math.max(0,1-(S.v/STALL)**2)*14+(S.alt-terr(Lg,S.x)<15&&T<=.2?1.3:0); // 地面近くでスロットルをしぼると、ゆっくり沈む
+  S.vy=vms*Math.sin(th)-sink;
+  S.x+=vms*Math.cos(th)*dt;S.alt=Math.min(CEIL,S.alt+S.vy*dt);
+  if(S.x>Lg.L+500){crash('着陸できずに空港を通りすぎてしまった');return}
+  if(S.alt>=CEIL&&S.vy>0)S.vy=0;
+  // 失速・山の警告
+  if(S.v<STALL){S.stallT-=dt;if(S.stallT<=0){S.stallT=.6;sfx('stall')}}
+  let danger=false;for(let d=40;d<=320;d+=40)if(terr(Lg,S.x+d)>S.alt-8)danger=true;
+  if(danger){S.warnT-=dt;if(S.warnT<=0){S.warnT=.4;sfx('warn')}}
+  S.danger=danger;
+  // 輪
+  Lg.rings.forEach(([rx,ra],i)=>{if(!S.passed[i]&&S.x>=rx){S.passed[i]=Math.abs(S.alt-ra)<=18?1:-1;if(S.passed[i]===1){S.rings++;S.score+=10;sfx('ring');fx.push({ty:'ring',x:rx,a:ra,t:0,life:.6})}}});
+  // 地面
+  const gh=terr(Lg,S.x);
+  if(S.alt<=gh){
+   if(gh<=0&&onRwy(Lg,S.x)&&S.pit>-8)touchdown();
+   else crash(gh<=0&&onRwy(Lg,S.x)?'機首を下げすぎたまま着地してしまった':gh>0?'山にぶつかってしまった':isSea(Lg,S.x)?'海に着水してしまった':'滑走路の外に着地してしまった');
+  }
+ }else{
+  S.x+=vms*dt;S.alt=0;S.vy=0;S.danger=false;
+  if(!S.landed&&S.v>=STALL&&S.pit>3){S.air=true;sfx('click');msg={t:'離陸！',sub:'金の輪をくぐっていこう',life:2.5}}
+  if(!S.landed&&S.x>RWY&&S.x<Lg.L-RWY){crash('滑走路からはみ出してしまった')}
+  if(S.landed){
+   if(S.x>Lg.L+40&&!S.over){S.over=true;addRow('オーバーラン',-10);S.v=0}
+   if(S.v<3){S.done=true;S.v=0;const miss=Lg.rings.length-S.rings;S.rows.unshift([`金の輪 ${S.rings}/${Lg.rings.length}`,`+${S.rings*10}点`]);if(miss===0)addRow('輪をぜんぶくぐった',10);setTimeout(()=>{if(S.phase==='fly')legEnd()},1300)}
+  }
+ }
+ engine();
+}
+
+// ---------- 絵 ----------
+const circ=(c,x,y,r)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()};
+const ell=(c,x,y,rx,ry)=>{c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill()};
+const rr=(c,x,y,w,h,r)=>{c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)};
+function line(c,col,w,pts){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.stroke()}
+const hash=i=>{let h=(i*374761393)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967295};
+const PX=104;let camY=0;
+const sx=x=>PX+(x-S.x);
+const sy=a=>GY-(a-camY);
+function drawPlane(c,x,y,ang,prop){
+ c.save();c.translate(x,y);c.rotate(-ang);
+ c.fillStyle='#c8322a';c.beginPath();c.moveTo(-26,-4);c.lineTo(-33,-15);c.lineTo(-26,-15);c.lineTo(-18,-4);c.fill();
+ c.fillStyle='#f6f1e7';rr(c,-30,-5,50,11,5.5);c.fill();
+ c.fillStyle='#c8322a';c.fillRect(-28,0,44,2.6);
+ c.fillStyle='#8a2a22';c.beginPath();c.moveTo(-31,-2);c.lineTo(-38,-1);c.lineTo(-30,2);c.fill();
+ // 操縦席と侍ねこ
+ c.fillStyle='#9fd3f0';c.beginPath();c.moveTo(-6,-5);c.quadraticCurveTo(0,-17,8,-5);c.fill();
+ c.fillStyle='#f0a64a';circ(c,1,-9,4.6);
+ c.beginPath();c.moveTo(-2.6,-12);c.lineTo(-3.4,-17);c.lineTo(.2,-13.4);c.moveTo(4.4,-12);c.lineTo(5.4,-17);c.lineTo(1.8,-13.4);c.fill();
+ c.fillStyle='#fff3df';ell(c,3.4,-7.8,2.2,1.6);c.fillStyle='#1b1b22';ell(c,2.6,-9.8,.8,1.2);ell(c,5,-9.8,.8,1.2);
+ c.fillStyle='#26233a';c.fillRect(-3.6,-13.4,9,2);c.strokeStyle='#ffd34d';c.lineWidth=1.2;c.beginPath();c.moveTo(.5,-13.4);c.quadraticCurveTo(-2,-15.6,-1.6,-18.4);c.moveTo(1.5,-13.4);c.quadraticCurveTo(4,-15.6,3.6,-18.4);c.stroke();
+ c.strokeStyle='#9fd3f0';c.lineWidth=1;c.beginPath();c.moveTo(-6,-5);c.quadraticCurveTo(0,-17,8,-5);c.stroke();
+ // 翼
+ c.fillStyle='#d9d4c8';rr(c,-12,-1,22,5,2.5);c.fill();c.fillStyle='#c8322a';circ(c,-1,1.5,2);
+ // 車輪
+ line(c,'#3a3640',1.6,[-2,5,-2,10]);c.fillStyle='#1b1b22';circ(c,-2,11,2.6);
+ // プロペラ
+ c.fillStyle='#3a3640';rr(c,19,-3.5,5,8,2);c.fill();
+ const pl=prop?Math.abs(Math.sin(time*40))*11+2:11;c.fillStyle=prop?'rgba(60,60,70,.55)':'#3a3640';ell(c,25,.5,1.6,pl);
+ c.restore();
+}
+function drawView(){
+ const Lg=leg();
+ camY=Math.max(0,S.alt-170);
+ // 空
+ const sk=g.createLinearGradient(0,0,0,VH);sk.addColorStop(0,'#3d86d6');sk.addColorStop(1,'#bfe2f7');g.fillStyle=sk;g.fillRect(0,0,W,VH);
+ // 遠くの山（ゆっくり動く）
+ g.fillStyle='#8fb3cf';g.beginPath();g.moveTo(0,VH);
+ for(let x=0;x<=W;x+=12){const wx=(x+S.x*.15)/90;g.lineTo(x,sy(0)-40-28*Math.abs(Math.sin(wx))-14*Math.sin(wx*2.3)+camY*.8)}g.lineTo(W,VH);g.fill();
+ // 雲
+ for(let i=0;i<7;i++){const cx=((hash(i)*900-S.x*.45)%900+900)%900-120,cy=40+hash(i+20)*150+camY*.5;g.fillStyle='rgba(255,255,255,.85)';ell(g,cx,cy,30,10);ell(g,cx+18,cy-6,20,10);ell(g,cx-16,cy-3,16,8)}
+ // 地面
+ const x0=S.x-PX-10;
+ g.fillStyle='#6f9d49';g.beginPath();g.moveTo(0,VH);
+ for(let px=-10;px<=W+10;px+=4){const wx=x0+px+10;g.lineTo(px,sy(terr(Lg,wx)))}g.lineTo(W+10,VH);g.fill();
+ // 山の色・雪
+ for(const[c,w,mh]of Lg.mts){const l=sx(c-w/2),r=sx(c+w/2);if(r<-5||l>W+5)continue;
+  g.fillStyle='#5f7f43';g.beginPath();g.moveTo(l,sy(0));g.lineTo(sx(c),sy(mh));g.lineTo(r,sy(0));g.fill();
+  g.fillStyle='#7a6a4a';g.beginPath();g.moveTo(sx(c)-(w/2)*.35,sy(mh*.65));g.lineTo(sx(c),sy(mh));g.lineTo(sx(c)+(w/2)*.35,sy(mh*.65));g.fill();
+  if(mh>=170){g.fillStyle='#f6f6f6';g.beginPath();g.moveTo(sx(c)-(w/2)*.14,sy(mh*.86));g.lineTo(sx(c),sy(mh));g.lineTo(sx(c)+(w/2)*.14,sy(mh*.86));g.fill()}}
+ // 海
+ for(const[a,b]of Lg.sea){const l=sx(a),r=sx(b);if(r<0||l>W)continue;g.fillStyle='#3b7fc4';g.fillRect(l,sy(0)-1,r-l,VH);g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=1.2;
+  for(let i=0;i<20;i++){const wx=a+((i*97)%(b-a));const px=sx(wx);if(px<-10||px>W+10)continue;const yy=sy(0)+8+(i%4)*9;g.beginPath();g.moveTo(px,yy);g.quadraticCurveTo(px+5,yy-3,px+10,yy);g.stroke()}}
+ // 地面の下
+ g.fillStyle='#55803a';g.fillRect(0,sy(0)+10,W,VH);
+ // 木
+ for(let i=Math.floor(x0/70);i<Math.floor((x0+W+20)/70)+1;i++){if(hash(i+7)<.55)continue;const wx=i*70+hash(i)*40;if(onRwy(Lg,wx)||isSea(Lg,wx)||wx<-50)continue;const px=sx(wx),gy=sy(terr(Lg,wx));
+  g.fillStyle='#2f5d32';g.beginPath();g.moveTo(px-7,gy+1);g.lineTo(px+7,gy+1);g.lineTo(px,gy-18);g.fill();g.fillStyle='#5a3b1e';g.fillRect(px-1.5,gy,3,3)}
+ // 滑走路
+ [[0,RWY,'34'],[Lg.L-RWY,Lg.L,'16']].forEach(([a,b,num],k)=>{const l=sx(a),r=sx(b);if(r<-20||l>W+20)return;
+  g.fillStyle='#4a4d57';g.fillRect(l,sy(0)-2,r-l,8);g.fillStyle='#f6f1e7';for(let wx=a+40;wx<b-40;wx+=60)g.fillRect(sx(wx),sy(0)+1,24,1.6);
+  if(k===1){g.fillStyle='rgba(255,255,255,.85)';for(let wx=a+20;wx<a+300;wx+=40)g.fillRect(sx(wx),sy(0)-2,10,3);
+   g.fillStyle='#e2b33c';g.fillRect(sx(a),sy(0)-2,3,8);g.font='900 9px "Zen Maru Gothic",sans-serif';g.textAlign='left';g.fillText('着地ゾーン',sx(a)+6,sy(0)+16);
+   // PAPI
+   const pc=papi(),pxl=sx(AIM(Lg))+4;for(let i=0;i<4;i++){g.fillStyle='#2b2b30';g.fillRect(pxl+i*6-1,sy(0)-8,5,6);g.fillStyle=i<pc?'#fff':'#ff4a3a';circ(g,pxl+i*6+1.5,sy(0)-5,2)}}
+  g.fillStyle='#f6f1e7';g.font='900 10px "Zen Maru Gothic",sans-serif';g.textAlign='center';g.fillText(num,k?sx(b)-24:sx(a)+24,sy(0)+16);
+  // 空港の建物
+  const bx=k?sx(b)+30:sx(a)+120;g.fillStyle='#d9d4c8';g.fillRect(bx,sy(0)-26,46,26);g.fillStyle='#2a6fb0';g.fillRect(bx+4,sy(0)-20,38,8);g.fillStyle='#8a2a22';g.fillRect(bx+48,sy(0)-44,6,44);g.fillStyle='#9fd3f0';g.fillRect(bx+44,sy(0)-52,14,9);
+  g.font='900 9px "Zen Maru Gothic",sans-serif';g.fillStyle='#1b1b22';g.fillText(k?Lg.to:Lg.from,bx+23,sy(0)-29)});
+ // 輪
+ Lg.rings.forEach(([rx,ra],i)=>{const px=sx(rx),py=sy(ra);if(px<-30||px>W+30)return;const st=S.passed[i];
+  g.lineWidth=4;g.strokeStyle=st===1?'rgba(123,211,107,.7)':st===-1?'rgba(200,200,200,.5)':'#ffd34d';
+  g.beginPath();g.ellipse(px,py,7,18,0,-Math.PI/2,Math.PI/2,true);g.stroke();
+  if(!st){g.fillStyle='rgba(255,211,77,.18)';ell(g,px,py,7,18)}});
+ // 飛行機（輪の手前側は後で描く）
+ const py=sy(S.alt)-12-(S.air?0:-1);
+ drawPlane(g,PX,py,S.pit*Math.PI/180,S.thr>0||S.v>20);
+ Lg.rings.forEach(([rx,ra],i)=>{const px=sx(rx),pyy=sy(ra);if(px<-30||px>W+30)return;const st=S.passed[i];g.lineWidth=4;g.strokeStyle=st===1?'rgba(123,211,107,.7)':st===-1?'rgba(200,200,200,.5)':'#ffd34d';g.beginPath();g.ellipse(px,pyy,7,18,0,-Math.PI/2,Math.PI/2);g.stroke()});
+ // 演出
+ for(const f of fx){const k=f.t/f.life;if(f.ty==='ring'){g.strokeStyle=`rgba(255,211,77,${1-k})`;g.lineWidth=3;g.beginPath();g.ellipse(sx(f.x),sy(f.a),7+k*20,18+k*20,0,0,Math.PI*2);g.stroke()}
+  else if(f.ty==='smoke'){g.fillStyle=`rgba(80,80,90,${.6*(1-k)})`;for(let i=0;i<4;i++)circ(g,sx(f.x)+i*6-8,sy(f.a)-10-k*40-i*5,6+k*14)}}
+ // ミニ地図
+ const mx=10,mw=W-20,my=8,mh=22,sc=mw/(Lg.L+40);
+ g.fillStyle='rgba(13,15,31,.55)';rr(g,mx-4,my-3,mw+8,mh+8,6);g.fill();
+ g.fillStyle='#6f9d49';g.beginPath();g.moveTo(mx,my+mh);for(let wx=0;wx<=Lg.L+40;wx+=40)g.lineTo(mx+wx*sc,my+mh-terr(Lg,wx)/CEIL*mh);g.lineTo(mx+mw,my+mh);g.fill();
+ g.fillStyle='#3b7fc4';for(const[a,b]of Lg.sea)g.fillRect(mx+a*sc,my+mh-2,(b-a)*sc,2);
+ g.fillStyle='#d9d4c8';g.fillRect(mx,my+mh-1,RWY*sc,2);g.fillRect(mx+(Lg.L-RWY)*sc,my+mh-1,RWY*sc,2);
+ Lg.rings.forEach(([rx,ra],i)=>{g.fillStyle=S.passed[i]===1?'#7bd36b':S.passed[i]===-1?'#888':'#ffd34d';circ(g,mx+rx*sc,my+mh-ra/CEIL*mh,1.8)});
+ g.fillStyle='#fff';circ(g,mx+Math.min(Lg.L+40,S.x)*sc,my+mh-S.alt/CEIL*mh,2.8);
+ // 点数
+ g.font='900 13px "Zen Maru Gothic",sans-serif';g.textAlign='right';g.fillStyle='#fff';g.strokeStyle='#0d0f1f';g.lineWidth=3;
+ const tsc=`点数 ${S.score+total.reduce((a,r)=>a+r.sc,0)}　輪 ${S.rings}/${Lg.rings.length}`;g.strokeText(tsc,W-10,my+mh+20);g.fillText(tsc,W-10,my+mh+20);
+ // 警告
+ if(S.air&&!S.done&&Math.floor(time*4)%2===0){const ws=[];if(S.v<STALL)ws.push('失速注意！ スロットルを上げよう');if(S.danger)ws.push('山に注意！ ▲で上昇');
+  ws.forEach((w,i)=>{g.textAlign='center';g.font='900 15px "Zen Maru Gothic",sans-serif';g.lineWidth=4;g.strokeText(w,W/2,VH-48-i*20);g.fillStyle='#ff6a5a';g.fillText(w,W/2,VH-48-i*20)})}
+ if(!S.air&&!S.landed&&!S.done&&S.v>=STALL-10&&S.pit<=3&&Math.floor(time*3)%2===0){g.textAlign='center';g.font='900 16px "Zen Maru Gothic",sans-serif';g.lineWidth=4;g.strokeText('▲上げで離陸！',W/2,VH-48);g.fillStyle='#ffd34d';g.fillText('▲上げで離陸！',W/2,VH-48)}
+ if(S.landed&&!S.done&&S.thr>0&&Math.floor(time*3)%2===0){g.textAlign='center';g.font='900 15px "Zen Maru Gothic",sans-serif';g.lineWidth=4;g.strokeText('−減速でスロットル0→ブレーキ',W/2,VH-48);g.fillStyle='#ffd34d';g.fillText('−減速でスロットル0→ブレーキ',W/2,VH-48)}
+ // メッセージ
+ if(msg){g.globalAlpha=Math.min(1,msg.life*2);g.fillStyle='rgba(13,15,31,.8)';rr(g,24,70,W-48,msg.sub?50:34,10);g.fill();g.fillStyle='#fff';g.textAlign='center';g.font='17px "Yuji Syuku",serif';g.fillText(msg.t,W/2,93);
+  if(msg.sub){g.font='900 11.5px "Zen Maru Gothic",sans-serif';g.fillStyle='#ffd34d';g.fillText(msg.sub,W/2,111)}g.globalAlpha=1}
+}
+function drawPanel(){
+ const y0=VH;g.fillStyle='#232848';g.fillRect(0,y0,W,H-y0);g.fillStyle='#1a1e38';g.fillRect(0,y0,W,5);
+ // 速度計
+ const cx=66,cy=y0+92,r=54;g.fillStyle='#0d0f1f';circ(g,cx,cy,r+5);g.fillStyle='#f6f1e7';circ(g,cx,cy,r);
+ const ang=v=>Math.PI*.75+v/300*Math.PI*1.5;
+ g.lineWidth=7;g.strokeStyle='#e2533c';g.beginPath();g.arc(cx,cy,r-6,ang(0),ang(STALL));g.stroke();g.strokeStyle='#7bd36b';g.beginPath();g.arc(cx,cy,r-6,ang(STALL),ang(220));g.stroke();
+ g.strokeStyle='#1b1b22';g.lineWidth=1.5;g.font='900 9px "Zen Maru Gothic",sans-serif';g.fillStyle='#1b1b22';g.textAlign='center';
+ for(let v=0;v<=300;v+=50){const a=ang(v);g.beginPath();g.moveTo(cx+Math.cos(a)*(r-12),cy+Math.sin(a)*(r-12));g.lineTo(cx+Math.cos(a)*(r-2),cy+Math.sin(a)*(r-2));g.stroke();g.fillText(v,cx+Math.cos(a)*(r-21),cy+Math.sin(a)*(r-21)+3)}
+ const na=ang(Math.min(300,S.v||0));g.strokeStyle='#c8322a';g.lineWidth=3;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(na)*(r-10),cy+Math.sin(na)*(r-10));g.stroke();g.fillStyle='#1b1b22';circ(g,cx,cy,4);
+ g.font='900 17px "Zen Maru Gothic",sans-serif';g.fillText(Math.round(S.v||0),cx,cy+26);g.font='900 9px "Zen Maru Gothic",sans-serif';g.fillText('km/h',cx,cy+37);
+ g.fillStyle='#f6f1e7cc';g.font='900 11px "Zen Maru Gothic",sans-serif';g.fillText('速度',cx,y0+24);
+ // 水平儀
+ const hx=170,hy=y0+64,hr=30;g.save();g.beginPath();g.arc(hx,hy,hr,0,Math.PI*2);g.clip();
+ const off=(S.pit||0)*1.4;g.fillStyle='#3d86d6';g.fillRect(hx-hr,hy-hr,hr*2,hr*2);g.fillStyle='#8a6534';g.fillRect(hx-hr,hy+off,hr*2,hr*2);
+ g.strokeStyle='#fff';g.lineWidth=1;for(let p=-20;p<=20;p+=10){if(!p)continue;g.beginPath();g.moveTo(hx-8,hy+off-p*1.4);g.lineTo(hx+8,hy+off-p*1.4);g.stroke()}g.restore();
+ g.strokeStyle='#0d0f1f';g.lineWidth=4;g.beginPath();g.arc(hx,hy,hr,0,Math.PI*2);g.stroke();line(g,'#ffd34d',3,[hx-18,hy,hx-6,hy,hx,hy+5,hx+6,hy,hx+18,hy]);
+ g.fillStyle='#f6f1e7cc';g.font='900 11px "Zen Maru Gothic",sans-serif';g.textAlign='center';g.fillText(`機首 ${Math.round(S.pit||0)}°`,hx,y0+112);
+ // 高度・昇降
+ g.textAlign='left';g.fillStyle='#e2b33c';g.font='900 11px "Zen Maru Gothic",sans-serif';g.fillText('高度',hx-38,y0+136);g.fillText('昇降',hx-38,y0+160);
+ g.fillStyle='#fff';g.font='900 17px "Zen Maru Gothic",sans-serif';g.fillText(`${Math.round(S.alt||0)}m`,hx-6,y0+138);
+ const vy=S.vy||0;g.fillStyle=vy<-5?'#ff7a6a':vy<-3?'#ffd34d':'#fff';g.font='900 14px "Zen Maru Gothic",sans-serif';g.fillText(`${vy>=0?'+':''}${vy.toFixed(1)}m/s`,hx-6,y0+161);
+ // スロットル
+ const tx=226,ty=y0+20;g.fillStyle='#f6f1e7cc';g.font='900 11px "Zen Maru Gothic",sans-serif';g.textAlign='center';g.fillText('スロットル',tx+14,ty);
+ for(let i=0;i<5;i++){const on=(S.thr||0)>i;g.fillStyle=on?(i>=4?'#e2533c':'#e2b33c'):'#3a4170';rr(g,tx,ty+76-i*15,28,12,3);g.fill()}
+ g.fillStyle='#fff';g.font='900 12px "Zen Maru Gothic",sans-serif';g.fillText(`${(S.thr||0)*20}%`,tx+14,ty+104);
+ // PAPI と距離
+ const Lg=S.phase==='fly'?leg():LEGS[0];const dist=Math.max(0,(Lg.L-RWY)-(S.x||0));
+ const px=294;g.fillStyle='#f6f1e7cc';g.font='900 11px "Zen Maru Gothic",sans-serif';g.fillText('着陸の目安',px+24,ty);
+ const pc=S.phase==='fly'?papi():2,show=S.phase==='fly'&&dist<3200&&!S.landed;
+ for(let i=0;i<4;i++){g.fillStyle='#0d0f1f';circ(g,px+3+i*14,ty+18,6);g.fillStyle=!show?'#3a4170':i<pc?'#fff':'#ff4a3a';circ(g,px+3+i*14,ty+18,4.5)}
+ g.font='900 10.5px "Zen Maru Gothic",sans-serif';g.fillStyle='#fff';g.fillText(!show?'（近づくと点灯）':pc>=4?'高すぎ':pc===3?'少し高い':pc===2?'ちょうどいい':pc===1?'少し低い':'低すぎ',px+24,ty+38);
+ g.fillStyle='#e2b33c';g.fillText('滑走路まで',px+24,ty+62);g.fillStyle='#fff';g.font='900 15px "Zen Maru Gothic",sans-serif';
+ g.fillText(S.landed||!S.phase||S.phase!=='fly'?'-':dist>=1000?`${(dist/1000).toFixed(1)}km`:`${Math.round(dist)}m`,px+24,ty+80);
+ g.font='900 10px "Zen Maru Gothic",sans-serif';g.fillStyle='#f6f1e7aa';g.fillText(S.phase==='fly'?`${Lg.to}へ`:'',px+24,ty+98);
+ g.fillText(S.phase==='fly'?`空路 ${S.li+1}/3`:'',tx+14,y0+150);
+}
+function draw(){
+ g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);
+ const sh=S.shake>0?(Math.random()-.5)*10*S.shake:0;
+ g.setTransform(scale*dpr,0,0,scale*dpr,0,sh*scale*dpr);
+ if(S.phase==='fly'||S.phase==='legend'){g.save();g.beginPath();g.rect(0,0,W,VH);g.clip();drawView();g.restore()}
+ else{const sk=g.createLinearGradient(0,0,0,VH);sk.addColorStop(0,'#3d86d6');sk.addColorStop(1,'#bfe2f7');g.fillStyle=sk;g.fillRect(0,0,W,VH);g.fillStyle='#6f9d49';g.fillRect(0,GY,W,VH-GY);g.fillStyle='#4a4d57';g.fillRect(0,GY-2,W,8);drawPlane(g,150,GY-16+Math.sin(time*2)*0,0,false)}
+ drawPanel();
+}
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;update(dt);draw();requestAnimationFrame(loop)}
+titleScreen();requestAnimationFrame(t=>{last=t;loop(t)});
+}
+</script>
+</body>
+</html>
