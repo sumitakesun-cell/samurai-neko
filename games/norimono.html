@@ -432,22 +432,24 @@ function trainCar(o,head){const m=new Mesh(),L=5.7,a=L/2,w=.86,rs=[];const N=hea
 function shinCar(o,head){const m=new Mesh(),a=3.7,w=.98,rs=[];
  if(head)for(let i=0;i<=16;i++){const t=i/16,x=-a+t*2*a,q=sst(.34,1,t),k=1-.42*q*q,top=mix(2.62,.92,Math.pow(q,1.05)),bot=.34+.1*q;rs.push(ringBox(x,w*k,bot,top,min(.52*(1-.5*q)+.0,(top-bot)*.5),.12))}
  else rs.push(ringBox(-a,w,.34,2.62,.5),ringBox(a,w,.34,2.62,.5));
- m.loft(rs,(i,j,c)=>{if(head&&c[0]>.55&&c[0]<1.75&&c[1]>1.62&&abs(c[2])<.8)return[0x15202e,.25];return c[1]<.62?0x8d939c:c[1]<1.02?o.band:c[1]<1.12?o.line:o.body},head);
- for(const s of[-1,1]){const n=head?5:8;for(let i=0;i<n;i++)m.box(-a+.95+i*.82,1.36,s*w,.46,.46,.05,0x22364a,.95);m.box(-a+.42,.7,s*w,.4,1.3,.06,shade(o.body,.9))}
- if(head){for(const s of[-1,1])m.box(a-.85,.95,s*.46,.5,.1,.16,0xfff6dc,1)}else{m.box(1.4,2.6,0,1.6,.2,.9,shade(o.body,.88));m.bar([-.8,2.6,0],[-.2,3.05,0],.07,.07,0x4a4f58);m.box(-.2,3.03,0,.1,.05,1.1,0x4a4f58)}
+ // 横の面を「上・帯・下」に分けて塗る（band=帯の下はしと上はしの位置）
+ const rg=rs.map(p=>{const S=(a,b,ks)=>ks.map(k=>[0,1,2].map(q=>mix(a[q],b[q],k))),[lo,hi]=o.at;return[...p.slice(0,8),...S(p[8],p[7],[hi,lo]),...p.slice(8),...S(p[15],p[0],[lo,hi])]});
+ m.loft(rg,(i,j,c)=>{if(head&&c[0]>.55&&c[0]<1.75&&c[1]>1.62&&abs(c[2])<.8)return[0x15202e,.25];return j<7?o.roof:j==7||j==19?o.up:j==8||j==18?o.band:j==9||j==17?o.low:0x8d939c},head);
+ for(const s of[-1,1]){const n=head?5:8;for(let i=0;i<n;i++)m.box(-a+.95+i*.82,1.36,s*w,.46,.46,.05,0x22364a,.95);m.box(-a+.42,1.2,s*w,.4,.84,.05,shade(o.up,.9))}
+ if(head){for(const s of[-1,1])m.box(a-.85,.95,s*.46,.5,.1,.16,0xfff6dc,1)}else{m.box(1.4,2.6,0,1.6,.2,.9,shade(o.roof,.88));m.bar([-.8,2.6,0],[-.2,3.05,0],.07,.07,0x4a4f58);m.box(-.2,3.03,0,.1,.05,1.1,0x4a4f58)}
  for(const s of head?[-1]:[-1,1])m.box(s*(a+.03),.42,0,.2,2.12,1.84,0x3a3d46);
  wheels(m,[-2.3,2.1]);return m}
 function planeMesh(o){const m=new Mesh(),Y=1.45,r=.68,rs=[],N=22;
- for(let i=0;i<=N;i++){const t=i/N,x=-5.4+t*10.8,n=t>.84?sqrt(max(0,1-((t-.84)/.16)**2)):1,tl=t<.32?mix(.16,1,sst(0,.32,t)):1,k=max(.03,n*tl),up=t<.32?(1-tl)*r*.75:-(1-n)*.18;rs.push(Array.from({length:14},(_,j)=>[x,Y+up+sin(j/14*TAU)*r*k,cos(j/14*TAU)*r*k]))}
- m.loft(rs,(i,j,c)=>c[0]>4.25&&c[0]<4.85&&c[1]>Y+.16&&c[1]<Y+.6?[0x17222f,.3]:c[1]<Y-.32?0xd5dae0:c[1]<Y-.08?o.line:o.body);
+ for(let i=0;i<=N;i++){const t=i/N,x=-5.4+t*10.8,n=t>.84?sqrt(max(0,1-((t-.84)/.16)**2)):1,tl=t<.32?mix(.16,1,sst(0,.32,t)):1,k=max(.03,n*tl),up=t<.32?(1-tl)*r*.75:-(1-n)*.18;rs.push(Array.from({length:28},(_,j)=>[x,Y+up+sin(j/28*TAU)*r*k,cos(j/28*TAU)*r*k]))}
+ m.loft(rs,(i,j,c)=>c[0]>4.25&&c[0]<4.85&&c[1]>Y+.16&&c[1]<Y+.6?[0x17222f,.3]:o.belly?(j>15&&j<26?o.belly:j==15||j==26?o.line:o.body):c[1]<Y-.32?0xd5dae0:c[1]<Y-.08?o.line:o.body);
  for(const s of[-1,1]){for(let i=0;i<13;i++)m.box(-2.7+i*.5,Y+.1,s*r*.97,.24,.24,.06,0x2a3d52,.95);
   m.slab([[1.5,Y-.35,s*.5],[-.9,Y-.35,s*.5],[-2.1,Y+.12,s*5.2],[-1.25,Y+.12,s*5.2]],[0,.16,0],0xe3e7ec);
   m.slab([[-1.25,Y+.12,s*5.2],[-2.1,Y+.12,s*5.2],[-2.35,Y+.85,s*5.4],[-1.95,Y+.85,s*5.4]],[0,0,s*.1],o.tail);
   m.slab([[-4.1,Y+.25,s*.2],[-5.1,Y+.25,s*.2],[-5.5,Y+.4,s*1.95],[-5,Y+.4,s*1.95]],[0,.1,0],0xe3e7ec);
   const E=(x,q)=>Array.from({length:10},(_,j)=>[x,Y-.62+sin(j/10*TAU)*q,s*1.95+cos(j/10*TAU)*q]);
-  if(o.prop){m.loft([E(1.5,.14),E(1.3,.26),E(-.4,.24),E(-1,.1)].map(q=>q.map(p=>[p[0],p[1]+.4,p[2]])),o.tail)}else{m.loft([E(1.2,.34),E(.7,.42),E(-.1,.38),E(-.7,.24)],o.tail,true,false);for(const[x,q,c]of[[1.12,.33,0x2a2f3a],[-.66,.23,0x2a2f3a]]){const e=E(x,q);for(let j=0;j<10;j++)m.tri([x,Y-.62,s*1.95],e[j],e[(j+1)%10],c)}}
+  if(o.prop){m.loft([E(1.5,.14),E(1.3,.26),E(-.4,.24),E(-1,.1)].map(q=>q.map(p=>[p[0],p[1]+.4,p[2]])),o.tail)}else{m.loft([E(1.2,.34),E(.7,.42),E(-.1,.38),E(-.7,.24)],o.eng??o.tail,true,false);for(const[x,q,c]of[[1.12,.33,0x2a2f3a],[-.66,.23,0x2a2f3a]]){const e=E(x,q);for(let j=0;j<10;j++)m.tri([x,Y-.62,s*1.95],e[j],e[(j+1)%10],c)}}
  }
- m.slab([[-3.5,Y+.5,-.07],[-5.1,Y+.5,-.07],[-5.75,Y+2.75,-.07],[-4.95,Y+2.75,-.07]],[0,0,.14],o.tail);m.ball(-5.05,Y+1.85,0,.32,.32,.12,0xfff6e0,8,5);
+ m.slab([[-3.5,Y+.5,-.07],[-5.1,Y+.5,-.07],[-5.75,Y+2.75,-.07],[-4.95,Y+2.75,-.07]],[0,0,.14],o.tail);m.ball(-5.05,Y+1.85,0,.32,.32,.12,o.mark??0xfff6e0,8,5);
  return m}
 const gear=new Mesh();for(const[x,z]of[[3.4,0],[-.7,1],[-.7,-1]]){gear.box(x,.3,z,.12,.75,.12,0x9aa0a8);for(const s of[-.12,.12])gear.box(x,0,z+s,.44,.44,.13,0x22242b)}
 const prop=new Mesh();prop.box(0,-.85,0,.06,1.7,.16,0x2a2f3a);prop.box(0,-.08,0,.06,.16,1.7,0x2a2f3a);prop.ball(.05,0,0,.2,.14,.14,0xf0c040,6,4);
@@ -473,11 +475,11 @@ const FLEET=[
   {name:'みかん号',body:0xef8a2a,band:0x2f6f4e,band2:0xf6efe0,roof:0x8d939a,door:0xe07a1c},
   {name:'そらまめ号',body:0xd6e2ea,band:0x2461b8,band2:0x59a9dc,roof:0x858c95,door:0xc2d0da}]},
  {type:'新幹線',unit:'km/h',cars:6,len:7.55,ride:[4,1.9],defs:[
-  {name:'しろねこ',body:0xfbfbf8,band:0x1f56b0,line:0x59b6e8},
-  {name:'さくらねこ',body:0xfbeef0,band:0xd84f7a,line:0xf2b8c8},
-  {name:'すみねこ',body:0x2b3040,band:0xc8322a,line:0xf0c040,skip:true}]},
+  {name:'ドクターねこ',roof:0xf8c81c,up:0xf8c81c,band:0x1b4fa8,low:0xf8c81c,at:[.2,.36]},
+  {name:'こまちねこ',roof:0xc8102e,up:0xf8f8f6,band:0xa9b0b8,low:0xf8f8f6,at:[.16,.27]},
+  {name:'はやぶさねこ',roof:0x0a8a6c,up:0x0a8a6c,band:0xe8488a,low:0xf6f7f6,at:[.24,.35],skip:true}]},
  {type:'飛行機',unit:'km/h',cars:1,len:11,ride:[5.6,1.9],defs:[
-  {name:'かもめ便',body:0xffffff,line:0x2461b8,tail:0x2461b8},
+  {name:'そらいろ便',body:0x1ba8e4,line:0x0b3a78,belly:0xf3f5f7,tail:0xffffff,eng:0x1ba8e4,mark:0x1ba8e4},
   {name:'とんび便',body:0xfff6e4,line:0xc8322a,tail:0xc8322a},
   {name:'つばめ便',body:0xf2f6f4,line:0x14786f,tail:0x14786f,prop:true}]},
  {type:'船',unit:'ノット',cars:1,defs:[
@@ -548,10 +550,10 @@ function stepUnit(u,dt){
  const after=mod(st.s+u.len/2-u.s,l.P.L);
  if(after>ds+1||after<.06){u.s=mod(st.s+u.len/2,l.P.L);u.v=0;u.state='stop';u.at=st;u.wait=l.wait+rr(0,2);board(u,st);if(heard(u))sfx(u.t==3?'horn':'chime')}
 }
-// 追いこし線にすっぽり入っている列車は、本線の「すみねこ」のじゃまにならない
+// 追いこし線にすっぽり入っている列車は、本線の「はやぶさねこ」のじゃまにならない
 const onSide=o=>o.t==1&&!o.d.skip&&[0,o.len/2,o.len].every(k=>sideOff(shin.at(o.s-k)[0])>3.4);
 const lat=(u,p)=>{if(u.t==1&&!u.d.skip)p[2]+=(p[2]>-32.7?1:-1)*sideOff(p[0]);return p};
-// 追いこし線から出る前に、うしろから来る「すみねこ」を先に通す
+// 追いこし線から出る前に、うしろから来る「はやぶさねこ」を先に通す
 function yieldTo(u){for(const o of units)if(o.t==1&&o.d.skip&&o.bye==null){const a=mod(o.s-u.s+u.len+200,shin.L);if(a<212+u.len+o.len&&(o.v>3||a>198))return o}return null}
 const gapTo=u=>{let g=1e9;for(const o of units)if(o!==u&&o.line===u.line&&o.bye==null&&!(u.d.skip&&onSide(o)))g=min(g,mod(o.s-o.len-u.s,u.line.P.L)-u.line.gap);return g};
 function planeFree(u){for(const o of units){if(o===u||o.t!=2||o.state=='stop'||o.bye!=null)continue;
@@ -591,7 +593,7 @@ const FIND=[
  ['snow','雪の日の電車','雪の中を電車が走る','線路の分かれ目（ポイント）は、雪や氷がはさまると動かなくなるよ。だから寒い地方では、ヒーターなどで温めているんだ。'],
  ['niji','雨あがりの虹','昼間に、雨あがりの虹が出る','虹は、太陽と反対側の空に出るよ。太陽を背にしてさがすと見つけやすいんだ。'],
  ['four','4つの乗り物がせいぞろい','電車・新幹線・飛行機・船が、同時に動いている','日本が外国とやりとりする荷物は、重さで見ると99％以上を船が運んでいるよ。'],
- ['oikoshi','駅での追いこし','ゆけむり温泉の駅で、止まっている新幹線を「すみねこ」が追いこす','速い列車を先に通すために、駅の横へふやした線路を「待避線」というよ。本物の新幹線も、駅で待って追いこしてもらうことがあるんだ。'],
+ ['oikoshi','駅での追いこし','ゆけむり温泉の駅で、止まっている新幹線を「はやぶさねこ」が追いこす','速い列車を先に通すために、駅の横へふやした線路を「待避線」というよ。本物の新幹線も、駅で待って追いこしてもらうことがあるんだ。'],
  ['bridge','海をわたる新幹線','新幹線が、島と島をむすぶ大橋をわたる','高い塔からななめに張ったケーブルで、橋の床をつる形を「斜張橋」というよ。下を船が通れるように、柱と柱の間を広くとれるんだ。'],
  ['spots','ビュースポットめぐり','ビュースポットを5か所たずねる','火山の近くに温泉が多いのは、地下のマグマの熱で地下水が温められるからだよ。'],
  ['full','島の大運行','12の乗り物をぜんぶ走らせる','列車の時刻と場所を線で表した図を「ダイヤグラム」というよ。「ダイヤが乱れる」のダイヤは、これのことなんだ。']
