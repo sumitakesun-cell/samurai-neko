@@ -151,13 +151,17 @@ const $=id=>document.getElementById(id);
 const LOGK='neko-norimono-log';
 let logs=[];try{logs=JSON.parse(localStorage.getItem(LOGK)||'[]')||[]}catch(e){}
 if(!Array.isArray(logs))logs=[];
-let logT=0;
+let logT=0;const max0=i=>i<0?0:i; // いっぱいになったら、速さの記録から消す
 const saveLog=()=>{logT=0;try{localStorage.setItem(LOGK,JSON.stringify(logs))}catch(e){}};
 function log(k,d){const z=logs[logs.length-1];if(z&&/error|reject/.test(k)&&z[1]==k&&z[2]===d){z[3]=(z[3]||1)+1;if(!logT)logT=setTimeout(saveLog,800);return} // 同じエラーは回数だけ数える
- logs.push([new Date().toISOString().slice(0,19)+'Z',k,d===undefined?'':d]);if(logs.length>250)logs.splice(0,logs.length-250);if(!logT)logT=setTimeout(saveLog,800)}
+ logs.push([new Date().toISOString().slice(0,19)+'Z',k,d===undefined?'':d]);while(logs.length>250){const i=logs.findIndex(l=>l[1]=='fps');logs.splice(max0(i),1)}if(!logT)logT=setTimeout(saveLog,800)}
 addEventListener('error',e=>log('error',`${e.message} @${e.lineno}:${e.colno}`));
 addEventListener('unhandledrejection',e=>log('reject',String(e.reason)));
-addEventListener('pagehide',saveLog);
+// 前の回がどう終わったかを残す。run:動いている途中で切れた hide:うしろに回ったまま close:ふつうに閉じた
+const AK='neko-norimono-alive',T00=Date.now();let prevEnd=null;try{prevEnd=JSON.parse(localStorage.getItem(AK)||'null')}catch(e){}
+let gone=false;const alive0=st=>{if(!gone)try{localStorage.setItem(AK,JSON.stringify({st,t:Date.now(),sec:Math.round((Date.now()-T00)/1000)}))}catch(e){}};
+alive0('run');setInterval(()=>{if(!document.hidden)alive0('run')},5000);
+addEventListener('pagehide',()=>{log('close');alive0('close');gone=true;saveLog()});addEventListener('pageshow',e=>{if(e.persisted){gone=false;log('show');alive0('run')}});
 
 // ---------- 計算の道具 ----------
 const {sin,cos,PI,hypot,min,max,abs,floor,sqrt,exp,atan2}=Math,TAU=PI*2;
@@ -1209,21 +1213,22 @@ addEventListener('keydown',e=>{if(e.key=='Meta')letGo();if(!playing||e.repeat||e
 
 addEventListener('resize',()=>{hud();if(cam.mode=='all'&&cam.all.auto)fitAll()});
 // ---------- くり返し ----------
-let last=0,fpsL=0,hudT=0,scT=0,fpsN=0,fpsT=0,warm=0,slow=0;
+let last=0,fpsS=null,fpsW=8,hudT=0,scT=0,fpsN=0,fpsT=0,warm=0,slow=0,slowN=0,rawT=0,longF=0; // fps記録：f=平均 lo=いちばん遅い2秒 at=そのときの見かた slow=0.1秒より長くかかった回数 max=いちばん長くかかった1まい（秒）
+
 function tick(h){clock+=h;for(const u of units.slice())stepUnit(u,h);for(const l of LINES)if(l)for(const s of l.stops)if(s.seat&&s.n<5)s.n+=h*.28;hour=(hour+h/12*(hour>20.8||hour<4.8?2.2:1))%24}
 function sim(dt){let r=min(dt,.1)*spd;while(r>1e-6){const h=min(r,1/30);tick(h);r-=h}}
-function loop(now){requestAnimationFrame(loop);const dt=clamp((now-last)/1000,0,.25);last=now;if(gl.isContextLost())return;
+function loop(now){requestAnimationFrame(loop);const raw=max(0,(now-last)/1000),dt=min(raw,.25);last=now;if(gl.isContextLost())return;
  sim(dt);const d=min(dt,.1);weatherStep(d);camera(d);draw();pin();drawDots();sound(d);
  if(toT>0&&(toT-=d)<=0){if(toQ.length){toT=0;toast(...toQ.shift())}else{toC=null;$('toast').classList.remove('on')}}
  if((hudT-=d)<0){hudT=.2;if(playing)hud()}if((scT-=d)<0){scT=.4;if(playing)scenes()}
  // 重いときは自動で軽くする
- fpsN++;fpsT+=dt;if(fpsT>2){const f=fpsN/fpsT;fpsN=fpsT=0;if(playing&&warm>1&&clock-fpsL>90){fpsL=clock;log('fps',{f:Math.round(f),q:qual,cam:cam.mode,n:units.length})}if(++warm>1&&!document.hidden){if(f<27){if(++slow>1&&qual>0&&!window.NORI_FIX){qual--;slow=0;fit();log('quality',{q:qual,fps:Math.round(f)})}}else slow=0}}}
-document.addEventListener('visibilitychange',()=>{fpsN=fpsT=0;warm=0;if(document.hidden){save();saveLog();if(ac)ac.suspend().catch(()=>{})}else if(ac)ac.resume().catch(()=>{})});
+ fpsN++;fpsT+=dt;rawT+=raw;if(warm>1&&playing){if(raw>.1)slowN++;longF=max(longF,raw)}if(fpsT>2){const f=fpsN/fpsT,rf=fpsN/rawT,rn=fpsN,rt=rawT;fpsN=fpsT=rawT=0;if(playing&&warm>1){const s=fpsS=fpsS||{t:0,n:0,lo:999};s.t+=rt;s.n+=rn;if(rf<s.lo){s.lo=rf;s.at=cam.mode}if(s.t>=fpsW){log('fps',{f:Math.round(s.n/s.t),lo:Math.round(s.lo),at:s.at,slow:slowN,max:+longF.toFixed(2),q:qual,cam:cam.mode,n:units.length});fpsS=null;fpsW=30;slowN=longF=0}}if(++warm>1&&!document.hidden){if(f<27){if(++slow>1&&qual>0&&!window.NORI_FIX){qual--;slow=0;fit();log('quality',{q:qual,fps:Math.round(f)})}}else slow=0}}}
+document.addEventListener('visibilitychange',()=>{fpsN=fpsT=rawT=0;warm=0;if(!gone)log(document.hidden?'hide':'show');alive0(document.hidden?'hide':'run');if(document.hidden){save();saveLog();if(ac)ac.suspend().catch(()=>{})}else if(ac)ac.resume().catch(()=>{})});
 addEventListener('pointerdown',()=>{if(ac&&ac.state!='running')au()},true);
 setInterval(()=>{if(playing&&!document.hidden)save()},20000);
 // はじめの画面のうしろでは、見本の乗り物が走る
 hour=16.7;for(const[t,i]of[[0,0],[1,0],[2,0],[3,1]])spawn(FLEET[t].defs[i],true);cam.mode='auto';shot={k:'over',t:0,d:14,a:.3,p:.5,w:fitD(.5,.5,0)*.62,c:AREA[0]};
-{const x=gl.getExtension('WEBGL_debug_renderer_info');log('boot',{tri:triN,ua:navigator.userAgent,gpu:x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),tex:gl.getParameter(gl.MAX_TEXTURE_SIZE),pt:[...gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)]})}ui();
+{const x=gl.getExtension('WEBGL_debug_renderer_info');log('boot',{prev:prevEnd&&{end:prevEnd.st,sec:prevEnd.sec,ago:Math.round((T00-prevEnd.t)/1000)},ms:Math.round(performance.now()),tri:triN,ua:navigator.userAgent,gpu:x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),tex:gl.getParameter(gl.MAX_TEXTURE_SIZE),pt:[...gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)]})}ui();
 window.nori={CH,beach,ringN,grandA,grandB,grandC,tozan,sport:Gsport,ramps,shin2,loopC,inTun,lineOf,ground,pan,proj:p=>{const w=VP[3]*p[0]+VP[7]*p[1]+VP[11]*p[2]+VP[15],q=xf(VP,...p);return[(q[0]/w*.5+.5)*vw,(.5-q[1]/w*.5)*vh]},held,units,F:FLEET,cam,find,get hour(){return hour},set hour(v){hour=v},set weather(v){weather=v;nijiT=45},get found(){return found},get logs(){return logs},get info(){return{triN,qual,clock,hour,weather}},spawn:(t,i)=>spawn(FLEET[t].defs[i]),select,setCam,step:s=>{for(let i=0;i<s*30;i++){tick(1/30);if(i%12==0)scenes()}},stat:status,center,cars,planeP,LINES,SPOTS,hAt,shin,sea,hw,road3,road4,hwCars,hwY,hwZ,drag,ground,held,pick,get dots(){return dotP}};
 requestAnimationFrame(t=>{last=t;loop(t)});
 }
