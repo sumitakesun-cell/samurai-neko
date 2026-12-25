@@ -29,6 +29,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 button:disabled{cursor:default}
 #units{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .u{background:var(--card);border-radius:10px;padding:2px 2px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:1px;min-height:46px;border:2px solid transparent;line-height:1.15}
+.u small{white-space:nowrap}
 .u canvas{width:30px;height:30px;flex:none}
 .u div{display:flex;flex-direction:column;align-items:flex-start}
 .u span{font-size:11px;white-space:nowrap}
@@ -76,6 +77,8 @@ button:disabled{cursor:default}
 .cd p{font-size:14px;text-align:left;margin:0 0 6px;line-height:1.55}
 .cd .ef{font-size:13px;color:#2f7d4f}
 .cd button{background:var(--red);color:#fff;border-radius:10px;padding:8px 26px;min-height:44px;font-size:16px;margin-top:4px}
+.cd #bkLog{background:none;color:#6b6070;font-size:12px;padding:8px 4px;margin-left:6px;text-decoration:underline}
+#bkT{width:100%;font-size:11px;user-select:text;-webkit-user-select:text}
 #zk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;max-width:330px}
 #zk button{background:var(--card);border-radius:10px;padding:4px 1px;font-size:11px;white-space:nowrap;overflow:hidden;min-height:44px;line-height:1.2}
 #zk button canvas{width:44px;height:44px;display:block;margin:0 auto}
@@ -128,10 +131,10 @@ const C=9,R=13,T=40,W=C*T,H=R*T,MAXW=15;
 const $=id=>document.getElementById(id);
 const cv=$('cv'),g=cv.getContext('2d');
 const UNITS={
- ken:{name:'剣ねこ',cost:50,range:1.45,dmg:16,rate:.6,col:'#c8322a',fur:'#f0a64a',furD:'#c8762a',muz:'#fff3df',eye:'#1b1b22',desc:'近くの敵をすばやく斬る'},
- yumi:{name:'弓ねこ',cost:70,range:3,dmg:11,rate:.8,col:'#2f7d4f',fur:'#f4efe6',furD:'',muz:'#ffffff',eye:'#2a6fb0',desc:'遠くまで矢がとどく'},
- yari:{name:'槍ねこ',cost:80,range:1.9,dmg:9,rate:1,col:'#2a5db0',fur:'#9aa0aa',furD:'#6d727c',muz:'#d8dbe0',eye:'#1b1b22',desc:'3体まとめて突き、足を止める'},
- tep:{name:'鉄砲ねこ',cost:120,range:4.3,dmg:48,rate:2.1,col:'#6b4aa8',fur:'#3a3640',furD:'',muz:'#5a5560',eye:'#ffd34d',desc:'とても遠くまで強い一発'}
+ ken:{name:'剣ねこ',cost:50,range:1.45,dmg:16,rate:.6,desc:'近くの敵をすばやく斬る'},
+ yumi:{name:'弓ねこ',cost:70,range:3,dmg:11,rate:.8,desc:'遠くまで矢がとどく'},
+ yari:{name:'槍ねこ',cost:80,range:1.9,dmg:9,rate:1,desc:'3体まとめて突き、足を止める'},
+ tep:{name:'鉄砲ねこ',cost:120,range:4.3,dmg:48,rate:2.1,desc:'とても遠くまで強い一発'}
 };
 const MAXLV=5;
 const EVO={
@@ -183,7 +186,7 @@ const TIPS=[
 ];
 let seen={};try{seen=JSON.parse(localStorage.getItem('samurai-bunbu-zukan')||'{}')||{}}catch(e){seen={}}
 const saveSeen=()=>{try{localStorage.setItem('samurai-bunbu-zukan',JSON.stringify(seen))}catch(e){}};
-UNITS.gun={name:'軍師ねこ',cost:0,range:0,dmg:0,rate:1,col:'#1f6f6a',fur:'#f6f1e7',furD:'#e0a24a',muz:'#ffffff',eye:'#1b1b22',desc:''};
+UNITS.gun={name:'軍師ねこ',cost:0,range:0,dmg:0,rate:1,desc:''};
 const UK=Object.keys(UNITS).filter(k=>k!=='gun');
 const FOES={
  ashi:{name:'足軽',hp:32,sp:38,gold:5,r:10,dmg:1},
@@ -196,10 +199,11 @@ const FOES={
  oni:{name:'鬼',hp:650,sp:19,gold:80,r:17,dmg:5}
 };
 let bgOK=false;
+// hd：敵の体力の倍率（第5波・第10波・第15波のとき。あいだはなめらかに変わる。第2波までは1倍）
 const MAPS=[
- {name:'つづら折り',lv:'ふつう',gp:[[4,-1],[4,2],[1,2],[1,5],[7,5],[7,8],[1,8],[1,10],[4,10],[4,12.7]]},
- {name:'長い山道',lv:'やさしい',gp:[[1,-1],[1,9],[3,9],[3,3],[5,3],[5,9],[7,9],[7,11],[4,11],[4,12.7]]},
- {name:'近道',lv:'むずかしい',gp:[[7,-1],[7,3],[1,3],[1,7],[7,7],[7,10],[4,10],[4,12.7]]}
+ {name:'つづら折り',lv:'ふつう',hd:[1.1,1.3,1.5],gp:[[4,-1],[4,2],[1,2],[1,5],[7,5],[7,8],[1,8],[1,10],[4,10],[4,12.7]]},
+ {name:'長い山道',lv:'やさしい',hd:[1,1,1],gp:[[1,-1],[1,9],[3,9],[3,3],[5,3],[5,9],[7,9],[7,11],[4,11],[4,12.7]]},
+ {name:'近道',lv:'むずかしい',hd:[1.3,1.8,2.3],gp:[[7,-1],[7,3],[1,3],[1,7],[7,7],[7,10],[4,10],[4,12.7]]}
 ];
 let mapI=0;try{mapI=Math.min(MAPS.length-1,Math.max(0,+localStorage.getItem('samurai-bunbu-map')||0))}catch(e){}
 let GP,WP,grid;
@@ -217,6 +221,11 @@ if(bgOK)drawBG();}
 const TREES=[[0,0],[8,0],[0,12],[8,12]];
 setMap(mapI);
 
+// ---------- 診断ログ（あとから動きを確かめるための記録。個人の情報は入れない） ----------
+let logs=[];try{logs=JSON.parse(localStorage.getItem('samurai-bunbu-log')||'[]');logs=Array.isArray(logs)?logs.filter(Array.isArray):[]}catch(e){logs=[]}
+function log(...a){const z=logs[logs.length-1];if(z&&/error|reject/.test(a[0])&&z[1]===a[0]&&z[2]===a[1]){z[4]=(+z[4]||1)+1;if(z[4]>20)return}else logs.push([new Date().toISOString().slice(5,19),...a]);if(logs.length>200)logs=logs.slice(-200);try{localStorage.setItem('samurai-bunbu-log',JSON.stringify(logs))}catch(e){}}
+addEventListener('error',e=>log('error',String(e.message),e.lineno));addEventListener('unhandledrejection',e=>log('reject',String(e.reason)));
+
 // ---------- 状態 ----------
 let S,foes=[],shots=[],fx=[],queue=[],spawnT=0,inWave=false,paused=false,sel=null,pick=null,hover=null,time=0,shake=0,flash=0;
 const bestOf=i=>{try{return +localStorage.getItem('samurai-bunbu-best'+i)||0}catch(e){return 0}};
@@ -227,7 +236,8 @@ const evoCost=k=>UNITS[k].cost*3;
 const spentFor=(k,lv,ev)=>{let s=UNITS[k].cost;for(let l=1;l<lv;l++)s+=Math.round(UNITS[k].cost*.6*l);return s+(ev?evoCost(k):0)};
 const mk=(k,c,r,lv,ev)=>({k,c,r,lv,ev:!!ev,spent:spentFor(k,lv,ev),x:c*T+T/2,y:r*T+T/2+3,cd:0,face:1,sw:0});
 const uName=t=>t.ev?EVO[t.k].name:UNITS[t.k].name;
-const hpm=w=>1+.28*(w-1)+.045*(w-1)**2;
+const hard=w=>{const[a,b,c]=MAPS[mapI].hd;return w<=2?1:w<=5?1+(a-1)*(w-2)/3:w<=10?a+(b-a)*(w-5)/5:b+(c-b)*(w-10)/5};
+const hpm=w=>(1+.28*(w-1)+.045*(w-1)**2)*hard(w);
 const towerAt=(c,r)=>S.towers.find(t=>t.c===c&&t.r===r);
 
 function buildWave(w){
@@ -281,54 +291,40 @@ const ell=(c,x,y,rx,ry)=>{c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fil
 const rr=(c,x,y,w,h,r)=>{c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)};
 function line(c,col,w,pts){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.stroke()}
 
+// 侍ねこのドット絵。1コマ64×50ドット、横に4コマ（立つ・歩く1・歩く2・こうげき）、縦は DOT_ROW の順。もとの絵は左向き。
+const DOT_SRC='data:image/png;base64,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';
+const DOT_W=64,DOT_H=50,DOT_CX=32,DOT_FOOT=46,DOT_X=4,DOT_ROW=['ken','yumi','yari','tep','gun','ken2','yumi2','yari2','tep2'];
+let dots=null;
+{const im=new Image();
+ im.onload=()=>{const c=document.createElement('canvas');c.width=im.width*DOT_X;c.height=im.height*DOT_X;const q=c.getContext('2d');q.imageSmoothingEnabled=false;q.drawImage(im,0,0,c.width,c.height);dots=c;log('dots','ok');if(S)renderUnits()};
+ im.onerror=()=>log('dots','error');im.src=DOT_SRC;}
+// 1ドットの大きさ。画面の点にぴったり合うときは合わせて、くっきり見せる
+function dotSize(c){const m=c.getTransform(),k=Math.hypot(m.a,m.b)||1,n=Math.round(k*.92)/k;return n>=.82&&n<=.96?n:.9}
 function drawUnit(c,x,y,k,lv,face,sw,ev){
- const u=UNITS[k];
- c.save();c.translate(x,y);
- c.fillStyle='rgba(0,0,0,.28)';ell(c,0,12,11,4);
- c.scale(face,1);
- if(lv>=3){line(c,'#5a3b1e',1.6,[-7,-2,-7,-31]);c.fillStyle='#c8322a';c.fillRect(-16,-31,9,13);c.fillStyle='#f6f1e7';circ(c,-11.5,-24.5,2.6)}
- c.lineCap='round';line(c,UNITS[k].fur,3.6,[-7,6,-15,0,-14,-10]);c.lineCap='butt';
- c.fillStyle='#24223a';c.fillRect(-7,3,6,9);c.fillRect(1,3,6,9);
- c.fillStyle=u.col;rr(c,-9,-7,18,12,3);c.fill();
- c.fillStyle='rgba(0,0,0,.25)';rr(c,-11,-7,5,7,2);c.fill();rr(c,6,-7,5,7,2);c.fill();
- c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=1;
- for(let i=0;i<3;i++){c.beginPath();c.moveTo(-8,-4+i*3.4);c.lineTo(8,-4+i*3.4);c.stroke()}
- const fu=u.fur,fd=u.furD;
- c.fillStyle=fu;c.beginPath();c.moveTo(-6,-15);c.lineTo(-7.5,-25);c.lineTo(-.5,-18);c.moveTo(6,-15);c.lineTo(7.5,-25);c.lineTo(.5,-18);c.fill();
- c.fillStyle='#f2a0b0';c.beginPath();c.moveTo(-5.5,-17);c.lineTo(-6.6,-22.5);c.lineTo(-2.5,-18.5);c.moveTo(5.5,-17);c.lineTo(6.6,-22.5);c.lineTo(2.5,-18.5);c.fill();
- c.fillStyle=fu;circ(c,0,-12,7);
- if(fd){c.strokeStyle=fd;c.lineWidth=1.3;c.beginPath();c.moveTo(-6.5,-11);c.lineTo(-3.5,-11);c.moveTo(-6.5,-8.5);c.lineTo(-4,-9);c.stroke()}
- c.fillStyle=u.muz;ell(c,3.2,-9,3.6,2.6);
- c.fillStyle=u.eye;ell(c,.8,-12.6,1.2,1.8);ell(c,4.6,-12.6,1.2,1.8);
- c.fillStyle='#e8798c';c.beginPath();c.moveTo(4.4,-10.4);c.lineTo(6.2,-10.4);c.lineTo(5.3,-9.3);c.fill();
- line(c,'rgba(40,30,30,.7)',.7,[6.5,-9.5,12,-10.8]);line(c,'rgba(40,30,30,.7)',.7,[6.5,-8.6,12,-8]);
- c.fillStyle='#26233a';c.fillRect(-7,-18,14,3);
- c.strokeStyle=lv>=2?'#ffd34d':'#c9a03a';c.lineWidth=lv>=2?2.2:1.6;
- c.beginPath();c.moveTo(-1,-18);c.quadraticCurveTo(-5,-21,-4.5,-26);c.moveTo(1,-18);c.quadraticCurveTo(5,-21,4.5,-26);c.stroke();
- if(k==='ken'){
-  if(ev){c.save();c.translate(-6,-1);c.rotate(-1.9-sw*1.2);line(c,'#e9eef5',2,[0,0,13,0]);line(c,'#3a2a1a',2.6,[-4,0,1,0]);c.restore()}
-  c.save();c.translate(7,-1);c.rotate(-1.4+sw*1.9);
-  line(c,'#e9eef5',2.2,[0,0,19,0]);line(c,'#3a2a1a',3,[-5,0,1,0]);line(c,'#c9a03a',3,[1,-2.5,1,2.5]);c.restore();
- }else if(k==='yumi'){
-  c.strokeStyle=ev?'#d4a72c':'#6b3f1d';c.lineWidth=ev?2.8:2.2;c.beginPath();c.arc(6,-3,12,-1.25,1.25);c.stroke();
-  const px=2+sw*7.8;line(c,'#e8e8e8',.8,[9.8,-14.4,px,-3,9.8,8.4]);
-  if(sw<.35)line(c,'#8a6a3a',1.4,[px,-3,px+16,-3]);
- }else if(k==='yari'){
-  const e=sw*7;line(c,'#6b3f1d',2.2,[-6+e,6,20+e,-8]);
-  const tx=20+e+.88*7,ty=-8-.47*7;c.fillStyle='#e9eef5';c.beginPath();c.moveTo(tx,ty);c.lineTo(20+e+.47*2.6,-8+.88*2.6);c.lineTo(20+e-.47*2.6,-8-.88*2.6);c.fill();
-  if(ev){c.fillStyle='#c8322a';circ(c,19+e,-7.5,2.6);line(c,'#c9a03a',2,[17+e,-10.5,21+e,-4.5])}
- }else if(k==='gun'){
-  line(c,'#3a2a1a',2,[6,4,9,-6]);c.fillStyle='#1b1b22';ell(c,10.5,-12,5.5,7);c.fillStyle='#e2b33c';ell(c,10.5,-12,3.8,5.2);c.fillStyle='#c8322a';circ(c,10.5,-12,2);
- }else{
-  c.save();c.translate(4,0);c.rotate(-.12-sw*.35);c.fillStyle='#4a2f1a';c.fillRect(-5,-2.2,11,4.4);if(ev){c.fillStyle='#2b2b30';c.fillRect(3,-3.6,22,7.2);c.fillStyle='#c9a03a';c.fillRect(9,-4,2,8);c.fillRect(22,-4,2.4,8)}else{c.fillStyle='#2b2b30';c.fillRect(5,-1.6,18,3.2);c.fillStyle='#c9a03a';c.fillRect(12,-1.8,1.5,3.6)}c.restore();
+ c.fillStyle='rgba(0,0,0,.28)';ell(c,x,y+12,13,4);
+ const p=dotSize(c),m=c.getTransform(),kx=m.a||1;
+ c.save();
+ // 位置も画面の点にそろえる
+ c.translate((Math.round(m.e+x*kx)-m.e)/kx,(Math.round(m.f+(y+13)*kx)-m.f)/kx);c.scale(face<0?p:-p,p);
+ if(lv>=3&&!ev){c.save();if(x-face*26*p<0||x-face*26*p>W)c.scale(-1,1);
+  c.fillStyle='#2a2030';c.fillRect(14,-40,3,34);c.fillStyle='#8a4f25';c.fillRect(15,-39,1,33);
+  c.fillStyle='#2a2030';c.fillRect(16,-40,11,16);c.fillStyle='#c8322a';c.fillRect(17,-39,9,14);c.fillStyle='#f6f1e7';c.fillRect(20,-35,3,5);c.fillRect(19,-34,5,3);c.restore()}
+ if(dots){
+  const atk=sw>.12,r=DOT_ROW.indexOf(k+(ev&&k!=='gun'?'2':'')),sx=(atk?3:0)*DOT_W*DOT_X,sy=r*DOT_H*DOT_X,sw4=DOT_W*DOT_X,L=-DOT_CX-(atk?Math.round(sw*3):0),T0=-DOT_FOOT;
+  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+  // 立っているときは、足より上だけ1ドット上下させて息をしているように見せる
+  const cut=40,dn=!atk&&Math.sin(time*3.2+x)>.2?1:0;
+  c.drawImage(dots,sx,sy+cut*DOT_X,sw4,(DOT_H-cut)*DOT_X,L,T0+cut,DOT_W,DOT_H-cut);
+  c.drawImage(dots,sx,sy,sw4,(cut-dn)*DOT_X,L,T0+dn,DOT_W,cut-dn);
  }
  c.restore();
- if(lv>1){c.fillStyle='#ffd34d';for(let i=0;i<lv;i++)circ(c,x-(lv-1)*3+i*6,y+17,1.9)}
 }
+// レベルの印。下の段の侍ねこにかくれないよう、全員をかいたあとでかく
+function drawLv(c,t){if(t.lv<2)return;for(let i=0;i<t.lv;i++){const x=t.x-(t.lv-1)*3+i*6;c.fillStyle='#2a2030';circ(c,x,t.y+17,2.6);c.fillStyle='#ffd34d';circ(c,x,t.y+17,1.8)}}
 function drawTower(c,t){
  if(t.ev){const p=.55+.25*Math.sin(time*4+t.c);c.fillStyle=`rgba(255,211,77,${p*.45})`;ell(c,t.x,t.y+10,17,7);c.strokeStyle=`rgba(255,211,77,${p})`;c.lineWidth=1.5;c.beginPath();c.ellipse(t.x,t.y+10,17,7,0,0,Math.PI*2);c.stroke()}
  drawUnit(c,t.x,t.y,t.k,t.lv,t.face,t.sw,t.ev);
- if(t.ev){c.fillStyle='#c8322a';circ(c,t.x+13,t.y-24,7);c.strokeStyle='#ffd34d';c.lineWidth=1.5;c.beginPath();c.arc(t.x+13,t.y-24,7,0,Math.PI*2);c.stroke();c.fillStyle='#fff';c.font='10px "Yuji Syuku",serif';c.textAlign='center';c.textBaseline='middle';c.fillText('極',t.x+13,t.y-23.5);c.textBaseline='alphabetic'}
+ if(t.ev){const bx=Math.max(9,t.x-18),by=t.y-20;c.fillStyle='#c8322a';circ(c,bx,by,7);c.strokeStyle='#ffd34d';c.lineWidth=1.5;c.beginPath();c.arc(bx,by,7,0,Math.PI*2);c.stroke();c.fillStyle='#fff';c.font='10px "Yuji Syuku",serif';c.textAlign='center';c.textBaseline='middle';c.fillText('極',bx,by+.5);c.textBaseline='alphabetic'}
 }
 
 function drawFoe(c,e){
@@ -444,20 +440,20 @@ function newGame(){
  const keep={speed:S.speed,mute:S.mute};S=fresh();Object.assign(S,keep);S.phase='play';
  foes=[];shots=[];fx=[];queue=[];inWave=false;paused=false;sel=null;pick=null;hidePanel();hideTip();cardBack=null;closeCard();ov(null);renderUnits();
  S.tips=TIPS.map((_,i)=>i).sort(()=>Math.random()-.5);
- toast('侍ねこをえらんで草地に置こう');
+ log('start',MAPS[mapI].name,'敵の体力'+MAPS[mapI].hd.join('/'));toast('侍ねこをえらんで草地に置こう');
 }
 const endInfo=()=>`<p class="note">ルート「${MAPS[mapI].name}」・今回の進化 ${S.nEvo}回・図鑑 ${zkCount()}/${ZUKAN.length}</p><div class="row"><button class="big" id="oGo">もう一度</button><button class="sub" id="oZk">図鑑を見る</button></div>`;
 const endBind=()=>{$('oGo').onclick=()=>{au();newGame()};$('oZk').onclick=()=>{au();openZukan()}};
-function gameOver(){S.phase='over';inWave=false;queue=[];hidePanel();hideTip();cardBack=null;closeCard();sfx('lose');saveBest(S.wave-1);
+function gameOver(){log('over',S.wave);S.phase='over';inWave=false;queue=[];hidePanel();hideTip();cardBack=null;closeCard();sfx('lose');saveBest(S.wave-1);
  ov(`<h2><em>落城</em>…</h2><p>第${S.wave}波で城が落ちました。<br>「七転び八起き」。置き場所や進化を変えて、もう一度。</p>${endInfo()}`);endBind()}
-function win(){S.phase='win';hidePanel();hideTip();cardBack=null;closeCard();sfx('win');saveBest(MAXW);
+function win(){log('win','城'+S.lives);S.phase='win';hidePanel();hideTip();cardBack=null;closeCard();sfx('win');saveBest(MAXW);
  ov(`<h2>天下<em>泰平</em></h2><p>全${MAXW}波を守りきりました。<br>城の守り 残り${S.lives}。まさに文武両道！</p>${endInfo()}`);endBind()}
 function saveBest(w){if(w>bestOf(mapI)){try{localStorage.setItem('samurai-bunbu-best'+mapI,w)}catch(e){}}}
 
 const zkCount=()=>ZUKAN.filter(z=>seen[z.id]).length;
 function zkDraw(cvs,z,sz){const c=cvs.getContext('2d');c.setTransform(sz/44,0,0,sz/44,0,0);c.clearRect(0,0,44,44);
  if(z.kind==='f'){const e={k:z.k,x:22,y:30,face:1,bob:0,hit:0,slow:0,hp:1,max:1};const f=FOES[z.k];if(f.r>12){c.translate(22,30);c.scale(.62,.62);c.translate(-22,-26)}drawFoe(c,e)}
- else drawTower(c,{x:22,y:30,k:z.k,lv:z.kind==='v'?MAXLV:1,ev:z.kind==='v',face:1,sw:0,c:0})}
+ else drawTower(c,{x:z.kind==='v'?25:22,y:30,k:z.k,lv:z.kind==='v'?MAXLV:1,ev:z.kind==='v',face:1,sw:0,c:0})}
 let cardBack=null;
 function showCard(id,force,evoNow){const z=ZUKAN.find(q=>q.id===id);if(!z)return;const isNew=!seen[id];seen[id]=1;saveSeen();if(!isNew&&!force)return;
  const el=$('card');el.innerHTML=`<div class="cd" role="dialog" aria-label="${z.name}"><span class="tag">${evoNow?'進化した！':(isNew?'図鑑に登録・':'図鑑・')+z.tag}</span><canvas width="192" height="192"></canvas><h3>${z.name}</h3><p class="en">${z.en}</p><p>${z.txt}</p>${z.kind==='v'?`<p class="ef">わざ：${EVO[z.k].ef}</p>`:z.kind==='u'?`<p class="ef">わざ：${UNITS[z.k].desc}</p>`:z.ab?`<p class="ef" style="color:#c8322a">とくちょう：${z.ab}</p>`:''}<button id="cdOk">${S&&S.phase==='play'?'つづける':'もどる'}</button></div>`;
@@ -465,10 +461,11 @@ function showCard(id,force,evoNow){const z=ZUKAN.find(q=>q.id===id);if(!z)return
 function closeCard(){const el=$('card');if(el.hidden)return;el.hidden=true;el.innerHTML='';hudKey='';if(cardBack){const f=cardBack;cardBack=null;f()}}
 function openZukan(){if(!$('card').hidden)return;const fromOv=$('ov').classList.contains('on');const prevOv=fromOv?$('ov').innerHTML:null;
  const el=$('card');
- el.innerHTML=`<div class="cd"><span class="tag">図鑑 ${zkCount()}/${ZUKAN.length}</span><h3>侍ねこ図鑑</h3><p class="en">タップすると説明が読めるよ</p><div id="zk">${ZUKAN.map((z,i)=>`<button data-i="${i}" class="${seen[z.id]?'':'no'}" aria-label="${seen[z.id]?z.name:'まだ見ていない'}"><canvas width="88" height="88"></canvas>${seen[z.id]?z.name:'？？？'}</button>`).join('')}</div><button id="cdOk">とじる</button></div>`;
+ el.innerHTML=`<div class="cd"><span class="tag">図鑑 ${zkCount()}/${ZUKAN.length}</span><h3>侍ねこ図鑑</h3><p class="en">タップすると説明が読めるよ</p><div id="zk">${ZUKAN.map((z,i)=>`<button data-i="${i}" class="${seen[z.id]?'':'no'}" aria-label="${seen[z.id]?z.name:'まだ見ていない'}"><canvas width="192" height="192"></canvas>${seen[z.id]?z.name:'？？？'}</button>`).join('')}</div><button id="cdOk">とじる</button><button id="bkLog" aria-label="診断ログをコピー">診断ログ</button><textarea id="bkT" hidden readonly rows="4" aria-label="診断ログ"></textarea></div>`;
  el.hidden=false;
- el.querySelectorAll('#zk button').forEach(b=>{const z=ZUKAN[+b.dataset.i],cvs=b.querySelector('canvas');if(seen[z.id])zkDraw(cvs,z,88);else{const c=cvs.getContext('2d');c.fillStyle='#ffffff22';c.font='900 40px sans-serif';c.textAlign='center';c.fillText('？',44,58)}
+ el.querySelectorAll('#zk button').forEach(b=>{const z=ZUKAN[+b.dataset.i],cvs=b.querySelector('canvas');if(seen[z.id])zkDraw(cvs,z,192);else{const c=cvs.getContext('2d');c.fillStyle='#ffffff22';c.font='900 87px sans-serif';c.textAlign='center';c.fillText('？',96,127)}
   b.onclick=()=>{if(!seen[z.id]){toast('まだ出会っていません');return}el.hidden=true;el.innerHTML='';cardBack=openZukan;showCard(z.id,true)}});
+ $('bkLog').onclick=async()=>{const b=$('bkLog'),x=$('bkT'),s=logs.map(l=>l.join(' | ')).join('\n');try{await navigator.clipboard.writeText(s);b.textContent='コピーしました'}catch(e){b.textContent='下からコピー';x.hidden=false;x.value=s;x.focus();x.select()}setTimeout(()=>b.textContent='診断ログ',2000)};
  $('cdOk').onclick=()=>{cardBack=null;el.hidden=true;el.innerHTML='';hudKey='';if(fromOv&&S.phase==='title')titleScreen()};
 }
 function showTip(){if(!S.tips.length)S.tips=TIPS.map((_,i)=>i).sort(()=>Math.random()-.5);const i=S.tips.shift();
@@ -476,8 +473,8 @@ function showTip(){if(!S.tips.length)S.tips=TIPS.map((_,i)=>i).sort(()=>Math.ran
  const c=$('tip').querySelector('canvas').getContext('2d');c.setTransform(2.2,0,0,2.2,0,0);c.clearRect(0,0,46,46);drawUnit(c,22,32,'gun',1,1,0)}
 function hideTip(){$('tip').hidden=true}
 function renderUnits(){
- $('units').innerHTML=UK.map((k,i)=>`<button class="u" id="u-${k}" data-k="${k}" aria-label="${UNITS[k].name} ${UNITS[k].cost}両"><canvas width="60" height="60"></canvas><div><span>${UNITS[k].name}</span><small>${UNITS[k].cost}両</small></div></button>`).join('');
- UK.forEach(k=>{const b=$('u-'+k),c=b.querySelector('canvas').getContext('2d');c.setTransform(1.5,0,0,1.5,0,0);drawUnit(c,20,29,k,1,1,0);b.onclick=()=>{au();choose(k)}});
+ $('units').innerHTML=UK.map((k,i)=>`<button class="u" id="u-${k}" data-k="${k}" aria-label="${UNITS[k].name} ${UNITS[k].cost}両"><canvas width="96" height="96"></canvas><div><span>${UNITS[k].name}</span><small>${UNITS[k].cost}両</small></div></button>`).join('');
+ UK.forEach(k=>{const b=$('u-'+k),c=b.querySelector('canvas').getContext('2d');c.setTransform(96/44,0,0,96/44,0,0);drawUnit(c,21,30,k,1,1,0);b.onclick=()=>{au();choose(k)}});
  hudKey='';
 }
 function choose(k){if(S.phase!=='play')return;sel=sel===k?null:k;pick=null;hidePanel();if(sel)toast(`${UNITS[k].name}：置きたい草地をタップ`);hudKey=''}
@@ -515,7 +512,7 @@ function hud(){
 // ---------- 操作 ----------
 function startWave(){
  if(inWave||S.phase!=='play'||!$('card').hidden)return;hideTip();
- S.wave++;queue=buildWave(S.wave);spawnT=0;inWave=true;paused=false;sfx('taiko');
+ S.wave++;log('wave',S.wave,'両'+S.gold,'城'+S.lives,'×'+S.speed,S.towers.map(t=>t.k+t.lv+(t.ev?'極':'')).join(','));queue=buildWave(S.wave);spawnT=0;inWave=true;paused=false;sfx('taiko');
  toast(S.wave%5===0?`第${S.wave}波　鬼が来るぞ！`:`第${S.wave}波！`);
 }
 function issen(){
@@ -583,7 +580,7 @@ function update(dt){
   if(t.k==='ken'){(t.ev?tg.slice(0,2):[e]).forEach(x=>{hurt(x,s.dmg);fx.push({ty:'slash',x:x.x,y:x.y-6,t:0,life:.25,a:Math.random()*Math.PI*2})});sfx('slash')}
   else if(t.k==='yumi'){(t.ev?tg.slice(0,3):[e]).forEach(x=>shots.push({x:t.x+t.face*8,y:t.y-6,e:x,tx:x.x,ty:x.y-6,dmg:s.dmg,sp:t.ev?420:340,kind:'arrow',a:0}));sfx('bow')}
   else if(t.k==='yari'){tg.slice(0,t.ev?5:3).forEach(x=>{hurt(x,s.dmg);x.slow=t.ev?2.2:1.3;fx.push({ty:'poke',x:x.x,y:x.y-6,t:0,life:.22})});sfx('poke')}
-  else{shots.push({x:t.x+t.face*20,y:t.y-2,e,tx:e.x,ty:e.y-6,dmg:s.dmg,sp:t.ev?520:700,kind:t.ev?'shell':'ball',a:0,splash:t.ev?1.3*T:0,src:'tep'});fx.push({ty:'smoke',x:t.x+t.face*22,y:t.y-3,t:0,life:.55});sfx('gun')}
+  else{shots.push({x:t.x+t.face*20,y:t.y-2,e,tx:e.x,ty:e.y-6,dmg:s.dmg,sp:t.ev?520:700,kind:t.ev?'shell':'ball',a:0,splash:t.ev?1.3*T:0,src:'tep'});fx.push({ty:'smoke',x:t.x+t.face*27,y:t.y,t:0,life:.55});sfx('gun')}
  }
  for(const p of shots){
   if(!p.e.dead){p.tx=p.e.x;p.ty=p.e.y-6}
@@ -631,7 +628,7 @@ function draw(){
  let ghost=null;
  if(sel&&hover&&S.phase==='play'){const[c,r]=hover;if(r>=0&&r<R&&c>=0&&c<C&&!grid[r][c]&&!towerAt(c,r)){ghost=mk(sel,c,r,1);ring(ghost.x,ghost.y,st(ghost).range)}}
  const list=[...S.towers.map(t=>({y:t.y,d:()=>drawTower(g,t)})),...foes.map(e=>({y:e.y,d:()=>drawFoe(g,e)}))].sort((a,b)=>a.y-b.y);
- list.forEach(o=>o.d());
+ list.forEach(o=>o.d());S.towers.forEach(t=>drawLv(g,t));
  if(ghost){g.globalAlpha=.55;drawUnit(g,ghost.x,ghost.y,ghost.k,1,1,0);g.globalAlpha=1}
  for(const p of shots){g.save();g.translate(p.x,p.y);g.rotate(p.a);
   if(p.kind==='arrow'){line(g,'#6b3f1d',1.6,[-9,0,5,0]);g.fillStyle='#ddd';g.beginPath();g.moveTo(8,0);g.lineTo(4,-2.2);g.lineTo(4,2.2);g.fill();line(g,'#f6f1e7',1.4,[-9,-2,-6,0,-9,2])}
@@ -653,7 +650,7 @@ function loop(now){
 // ---------- 開始と続き ----------
 const hot=window.claude?.hot;
 function start(d){
- S=fresh();renderUnits();
+ S=fresh();renderUnits();log('open',innerWidth+'x'+innerHeight,'dpr'+(window.devicePixelRatio||1));
  if(d&&MAPS[d.map])setMap(d.map);
  if(d&&d.phase==='play'&&Array.isArray(d.towers)){
   S.phase='play';S.wave=Math.max(0,Math.min(MAXW-1,d.wave|0));S.gold=d.gold|0;S.lives=Math.max(1,d.lives|0);S.speed=[1,2,3].includes(d.speed)?d.speed:1;S.mute=!!d.mute;
