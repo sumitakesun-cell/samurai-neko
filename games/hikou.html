@@ -255,6 +255,8 @@ const hash=i=>{let h=(i*374761393)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>
 const PX=104;let camY=0;
 const sx=x=>PX+(x-S.x);
 const sy=a=>GY-(a-camY);
+// 操縦席の侍ねこ（ドット絵。頭だけ）
+const PW=29,PH=29,pilot=new Image();pilot.src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFcAAABXCAMAAABGFileAAAAwFBMVEUAAAAqIDDwpkrywj4rL1XIMirAiiT/89/yoLBFS4bIdir////oeYwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACQjp+WAAAAQHRSTlMA////////////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVT4wvwAAAVJJREFUeNrl2dFugzAMBdAGCqWF///eRbFmXQXbg2gPu959qNSSnCLXBCiPx82UUgY2JXPrzHmezfnBJlI3ruA/ceuGaZrG9igawOmatEwL6GgAlSvotm0dXb6j04IfIJOLdM2zBafJW5yvW5O5NSq+W7qZ+mVXm5fH7ZYeRM0SI53MxcYS9AnxShw1Ga3roSZ9CWVzEfVcLWjNsiz7vtfXny9KmF0vddi6ruJKvDMTo9t1TJzihN2VYknhxuKeiXncc8cMx9hZKleqo/R0M27n8rhYXNXv0slc7LY6+tNyVvYW/O4crq6qnetF0Hxu12fYamaJdZWRt6+W4zjcxZfN7Vbh4OjSAS8ItYt/W+DpxHTxVl/QOkxe7VajcoPL1vjAcyuby/Wqf+myN5erR+PZkg/HH4TwuIiaa9MgTejq3YjpDj5oInSRON/K/sLv9lfcL0nBNZ62OvtyAAAAAElFTkSuQmCC';
 function drawPlane(c,x,y,ang,prop){
  c.save();c.translate(x,y);c.rotate(-ang);
  c.fillStyle='#c8322a';c.beginPath();c.moveTo(-26,-4);c.lineTo(-33,-15);c.lineTo(-26,-15);c.lineTo(-18,-4);c.fill();
@@ -262,12 +264,9 @@ function drawPlane(c,x,y,ang,prop){
  c.fillStyle='#c8322a';c.fillRect(-28,0,44,2.6);
  c.fillStyle='#8a2a22';c.beginPath();c.moveTo(-31,-2);c.lineTo(-38,-1);c.lineTo(-30,2);c.fill();
  // 操縦席と侍ねこ
- c.fillStyle='#9fd3f0';c.beginPath();c.moveTo(-6,-5);c.quadraticCurveTo(0,-17,8,-5);c.fill();
- c.fillStyle='#f0a64a';circ(c,1,-9,4.6);
- c.beginPath();c.moveTo(-2.6,-12);c.lineTo(-3.4,-17);c.lineTo(.2,-13.4);c.moveTo(4.4,-12);c.lineTo(5.4,-17);c.lineTo(1.8,-13.4);c.fill();
- c.fillStyle='#fff3df';ell(c,3.4,-7.8,2.2,1.6);c.fillStyle='#1b1b22';ell(c,2.6,-9.8,.8,1.2);ell(c,5,-9.8,.8,1.2);
- c.fillStyle='#26233a';c.fillRect(-3.6,-13.4,9,2);c.strokeStyle='#ffd34d';c.lineWidth=1.2;c.beginPath();c.moveTo(.5,-13.4);c.quadraticCurveTo(-2,-15.6,-1.6,-18.4);c.moveTo(1.5,-13.4);c.quadraticCurveTo(4,-15.6,3.6,-18.4);c.stroke();
- c.strokeStyle='#9fd3f0';c.lineWidth=1;c.beginPath();c.moveTo(-6,-5);c.quadraticCurveTo(0,-17,8,-5);c.stroke();
+ if(pilot.complete&&pilot.naturalWidth){c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(pilot,-9.5,-24,PW*.62,PH*.62)}
+ c.fillStyle='rgba(159,211,240,.45)';c.beginPath();c.moveTo(4,-5);c.lineTo(9,-14);c.quadraticCurveTo(12,-10,13,-5);c.fill();c.strokeStyle='#e8f6ff';c.lineWidth=1;c.beginPath();c.moveTo(9,-14);c.quadraticCurveTo(12,-10,13,-5);c.stroke();
+ c.fillStyle='#8a2a22';rr(c,-11,-6,24,3,1.5);c.fill();
  // 翼
  c.fillStyle='#d9d4c8';rr(c,-12,-1,22,5,2.5);c.fill();c.fillStyle='#c8322a';circ(c,-1,1.5,2);
  // 車輪

@@ -82,7 +82,6 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 const W=360,H=520,TY=300,NY=332;
 const $=id=>document.getElementById(id);
 const cv=$('cv'),g=cv.getContext('2d');
-const UNITS={cam:{col:'#c8322a',fur:'#f0a64a',furD:'#c8762a',muz:'#fff3df',eye:'#1b1b22'}};
 const TR={
  futsu:{n:'普通電車',sp:140,w:30,m:1,cars:4,len:70},
  tokkyu:{n:'特急',sp:210,w:20,m:1,cars:5,len:72},
@@ -110,45 +109,22 @@ const circ=(c,x,y,r)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()};
 const ell=(c,x,y,rx,ry)=>{c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill()};
 const rr=(c,x,y,w,h,r)=>{c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)};
 function line(c,col,w,pts){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.stroke()}
-function drawUnit(c,x,y,k,lv,face,sw){
- const u=UNITS[k];
- c.save();c.translate(x,y);
- c.fillStyle='rgba(0,0,0,.28)';ell(c,0,12,11,4);
- c.scale(face,1);
- if(lv>=3){line(c,'#5a3b1e',1.6,[-7,-2,-7,-31]);c.fillStyle='#c8322a';c.fillRect(-16,-31,9,13);c.fillStyle='#f6f1e7';circ(c,-11.5,-24.5,2.6)}
- c.lineCap='round';line(c,UNITS[k].fur,3.6,[-7,6,-15,0,-14,-10]);c.lineCap='butt';
- c.fillStyle='#24223a';c.fillRect(-7,3,6,9);c.fillRect(1,3,6,9);
- c.fillStyle=u.col;rr(c,-9,-7,18,12,3);c.fill();
- c.fillStyle='rgba(0,0,0,.25)';rr(c,-11,-7,5,7,2);c.fill();rr(c,6,-7,5,7,2);c.fill();
- c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=1;
- for(let i=0;i<3;i++){c.beginPath();c.moveTo(-8,-4+i*3.4);c.lineTo(8,-4+i*3.4);c.stroke()}
- const fu=u.fur,fd=u.furD;
- c.fillStyle=fu;c.beginPath();c.moveTo(-6,-15);c.lineTo(-7.5,-25);c.lineTo(-.5,-18);c.moveTo(6,-15);c.lineTo(7.5,-25);c.lineTo(.5,-18);c.fill();
- c.fillStyle='#f2a0b0';c.beginPath();c.moveTo(-5.5,-17);c.lineTo(-6.6,-22.5);c.lineTo(-2.5,-18.5);c.moveTo(5.5,-17);c.lineTo(6.6,-22.5);c.lineTo(2.5,-18.5);c.fill();
- c.fillStyle=fu;circ(c,0,-12,7);
- if(fd){c.strokeStyle=fd;c.lineWidth=1.3;c.beginPath();c.moveTo(-6.5,-11);c.lineTo(-3.5,-11);c.moveTo(-6.5,-8.5);c.lineTo(-4,-9);c.stroke()}
- c.fillStyle=u.muz;ell(c,3.2,-9,3.6,2.6);
- c.fillStyle=u.eye;ell(c,.8,-12.6,1.2,1.8);ell(c,4.6,-12.6,1.2,1.8);
- c.fillStyle='#e8798c';c.beginPath();c.moveTo(4.4,-10.4);c.lineTo(6.2,-10.4);c.lineTo(5.3,-9.3);c.fill();
- line(c,'rgba(40,30,30,.7)',.7,[6.5,-9.5,12,-10.8]);line(c,'rgba(40,30,30,.7)',.7,[6.5,-8.6,12,-8]);
- c.fillStyle='#26233a';c.fillRect(-7,-18,14,3);
- c.strokeStyle=lv>=2?'#ffd34d':'#c9a03a';c.lineWidth=lv>=2?2.2:1.6;
- c.beginPath();c.moveTo(-1,-18);c.quadraticCurveTo(-5,-21,-4.5,-26);c.moveTo(1,-18);c.quadraticCurveTo(5,-21,4.5,-26);c.stroke();
- if(k==='ken'){
-  c.save();c.translate(7,-1);c.rotate(-1.4+sw*1.9);
-  line(c,'#e9eef5',2.2,[0,0,19,0]);line(c,'#3a2a1a',3,[-5,0,1,0]);line(c,'#c9a03a',3,[1,-2.5,1,2.5]);c.restore();
- }else if(k==='yumi'){
-  c.strokeStyle='#6b3f1d';c.lineWidth=2.2;c.beginPath();c.arc(6,-3,12,-1.25,1.25);c.stroke();
-  const px=2+sw*7.8;line(c,'#e8e8e8',.8,[9.8,-14.4,px,-3,9.8,8.4]);
-  if(sw<.35)line(c,'#8a6a3a',1.4,[px,-3,px+16,-3]);
- }else if(k==='yari'){
-  const e=sw*7;line(c,'#6b3f1d',2.2,[-6+e,6,20+e,-8]);
-  const tx=20+e+.88*7,ty=-8-.47*7;c.fillStyle='#e9eef5';c.beginPath();c.moveTo(tx,ty);c.lineTo(20+e+.47*2.6,-8+.88*2.6);c.lineTo(20+e-.47*2.6,-8-.88*2.6);c.fill();
- }else if(k==='tep'){
-  c.save();c.translate(4,0);c.rotate(-.12-sw*.35);c.fillStyle='#4a2f1a';c.fillRect(-5,-2.2,11,4.4);c.fillStyle='#2b2b30';c.fillRect(5,-1.6,18,3.2);c.fillStyle='#c9a03a';c.fillRect(12,-1.8,1.5,3.6);c.restore();
- }
+// 侍ねこのドット絵。1コマ64×50ドット。横に立つ・息をする・カメラ。もとの絵は左向き。
+const DOT_SRC='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAAAyCAMAAAA9WCQnAAAAM1BMVEUAAAD////oeYzIdiqptsj/89/IMiozMD8rL1Xwpkq/5P+PIyDyoLAqIDBFS4bAiiTywj4mlenFAAAAAXRSTlMAQObYZgAAAltJREFUeNrtmOtyhCAMhbVWxe6eXd//aRuuXisEojPbMVNXfxQ53yFCoKruuOOOfxjYPHyY/hGrhw8zYA8AVxogpX8uZcB1BhTrD92GRwwMgGIDxACgHwGj/5msoNgAAQDTLaC0AKWg9ecA5BkgNQRauUZ5vejhyQMoMkAIgDp2/RsC3jdcZIBQDvn+iUO9NAwuMQAApAiCfkdwhQHoKEQI0NUd4PQbBWyCHAOkAGgk9YveHkDxAPIMwCzK9dsY58F5bYYB6GeB4m/gvQ2kjy3bAP3PggCL0QyRnp1sA36M6O8QfflnQGvPMkj/mFxbcg0ggLqH4AhsAUDyORMEzwA7AuIAqGvbedMMZn4rADg2wAGM0gCo5wZ2Y3oOMQ0QB8BX22oATP2PnBSyLdMNkE4hoKUIAEYLJ4XANUAcgPpuQRJ0FWwBKs4KyTdAeB3QADAAvvvc9msDcFUpYVTnv8603xoQ3ViiF9o0GAEqLEDTHh1FBsQASD8gCeDyNhAkb81te7U2AE1zEUBlKmEPMG3SB8bGSu0YcAxA+nuxJPJbWj13pwpYNWcbIAtQAVwHV813DDgE0Alk/uQOGB1A2Ivwzue4BogDvL2DQBbAxgAMRwBaub9kALpuXcdzUmjHgGgGCQPovv2V4GDUADO3Hq9h048EwOPRhcufcCLXAJjCKDIAwgCzsPXAwANYGOBLouMiYv4rsRDQ12cPREJRU2DAEB8AUQBXxSwHIfdgw5VG0SpueZPY1NO8owPsU9dVe0RPtU4HOLW9V7y+i6XQ2e3PALg28Mf9jjtOj192+E+Ws0SoEAAAAABJRU5ErkJggg==';
+const DOT_W=64,DOT_H=50,DOT_X=4;
+let dots=null;
+{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.width*DOT_X;c.height=im.height*DOT_X;const q=c.getContext('2d');q.imageSmoothingEnabled=false;q.drawImage(im,0,0,c.width,c.height);dots=c;};im.src=DOT_SRC;}
+// 1ドットの大きさ。画面の点にぴったり合うときは合わせて、くっきり見せる
+function dotSize(c){const m=c.getTransform(),k=Math.hypot(m.a,m.b)||1,n=Math.round(k*.92)/k;return n>=.82&&n<=.96?n:.9}
+// (x,y) に、col 列・row 段のコマをかく。y+13 が足もと。dn=1 で足より上だけ1ドット下げる（息をする動き）
+function drawDot(c,x,y,col,row,face,dn=0){
+ if(!dots)return;const p=dotSize(c),m=c.getTransform(),kx=m.a||1,s=DOT_X,cut=40;
+ c.save();c.translate((Math.round(m.e+x*kx)-m.e)/kx,(Math.round(m.f+(y+13)*kx)-m.f)/kx);c.scale(face<0?p:-p,p);
+ c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+ const X=col*DOT_W*s,Y=row*DOT_H*s;
+ if(dn)c.drawImage(dots,X,Y+cut*s,DOT_W*s,(DOT_H-cut)*s,-32,cut-46,DOT_W,DOT_H-cut);
+ c.drawImage(dots,X,Y,DOT_W*s,(dn?cut-dn:DOT_H)*s,-32,dn-46,DOT_W,dn?cut-dn:DOT_H);
  c.restore();
- if(lv>1){c.fillStyle='#ffd34d';for(let i=0;i<lv;i++)circ(c,x-(lv-1)*3+i*6,y+17,1.9)}
 }
 
 
@@ -264,10 +240,8 @@ function drawTrain(c,k,x,y,d,s,t){
 
 // ---------- 侍ねこ ----------
 function drawCat(){
- const x=78,y=474-catJump*16;
- line(g,'#2b2b30',2,[x+20,y-14,x+10,y+16]);line(g,'#2b2b30',2,[x+20,y-14,x+30,y+16]);line(g,'#2b2b30',2,[x+20,y-14,x+20,y+16]);
- drawUnit(g,x,y,'cam',1,1,0);
- g.fillStyle='#1b1b22';rr(g,x+8,y-24,22,13,2);g.fill();g.fillStyle='#3a3a44';circ(g,x+31,y-17.5,5);g.fillStyle='#8fd3ff';circ(g,x+31,y-17.5,2.5);g.fillStyle='#c8322a';g.fillRect(x+12,y-27,5,3);
+ const x=78,y=474;g.fillStyle='rgba(0,0,0,.28)';ell(g,x+8,y+12,22,4);
+ drawDot(g,x,y-catJump*16,catJump>0?0:Math.floor(time*1.6)%2,0,1);drawDot(g,x,y,2,0,1); // カメラは地面に立てたまま
 }
 
 // ---------- 画面 ----------
