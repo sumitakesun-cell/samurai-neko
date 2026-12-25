@@ -67,6 +67,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 const W=360,H=520,GOAL=480;
 const $=id=>document.getElementById(id);
 const cv=$('cv'),g=cv.getContext('2d');
+const UNITS={ken:{col:'#c8322a',fur:'#f0a64a',furD:'#c8762a',muz:'#fff3df',eye:'#1b1b22'}};
 const FOES={
  ashi:{name:'足軽',hp:12,sp:40,r:10,dmg:1,xp:1},
  nin:{name:'忍',hp:9,sp:68,r:9,dmg:1,xp:1},
@@ -99,30 +100,44 @@ const circ=(c,x,y,r)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()};
 const ell=(c,x,y,rx,ry)=>{c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill()};
 const rr=(c,x,y,w,h,r)=>{c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)};
 function line(c,col,w,pts){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.stroke()}
-// 侍ねこのドット絵。1コマ64×50ドット。横に17コマ。もとの絵は左向き。
-const DOT_SRC='data:image/png;base64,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';
-const DOT_W=64,DOT_H=50,DOT_X=4;
-let dots=null;
-{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.width*DOT_X;c.height=im.height*DOT_X;const q=c.getContext('2d');q.imageSmoothingEnabled=false;q.drawImage(im,0,0,c.width,c.height);dots=c;};im.src=DOT_SRC;}
-// 1ドットの大きさ。画面の点にぴったり合うときは合わせて、くっきり見せる
-function dotSize(c){const m=c.getTransform(),k=Math.hypot(m.a,m.b)||1,n=Math.round(k*.92)/k;return n>=.82&&n<=.96?n:.9}
-// (x,y) に、col 列・row 段のコマをかく。y+13 が足もと。dn=1 で足より上だけ1ドット下げる（息をする動き）
-function drawDot(c,x,y,col,row,face,dn=0){
- if(!dots)return;const p=dotSize(c),m=c.getTransform(),kx=m.a||1,s=DOT_X,cut=40;
- c.save();c.translate((Math.round(m.e+x*kx)-m.e)/kx,(Math.round(m.f+(y+13)*kx)-m.f)/kx);c.scale(face<0?p:-p,p);
- c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
- const X=col*DOT_W*s,Y=row*DOT_H*s;
- if(dn)c.drawImage(dots,X,Y+cut*s,DOT_W*s,(DOT_H-cut)*s,-32,cut-46,DOT_W,DOT_H-cut);
- c.drawImage(dots,X,Y,DOT_W*s,(dn?cut-dn:DOT_H)*s,-32,dn-46,DOT_W,dn?cut-dn:DOT_H);
+function drawUnit(c,x,y,k,lv,face,sw){
+ const u=UNITS[k];
+ c.save();c.translate(x,y);
+ c.fillStyle='rgba(0,0,0,.28)';ell(c,0,12,11,4);
+ c.scale(face,1);
+ if(lv>=3){line(c,'#5a3b1e',1.6,[-7,-2,-7,-31]);c.fillStyle='#c8322a';c.fillRect(-16,-31,9,13);c.fillStyle='#f6f1e7';circ(c,-11.5,-24.5,2.6)}
+ c.lineCap='round';line(c,UNITS[k].fur,3.6,[-7,6,-15,0,-14,-10]);c.lineCap='butt';
+ c.fillStyle='#24223a';c.fillRect(-7,3,6,9);c.fillRect(1,3,6,9);
+ c.fillStyle=u.col;rr(c,-9,-7,18,12,3);c.fill();
+ c.fillStyle='rgba(0,0,0,.25)';rr(c,-11,-7,5,7,2);c.fill();rr(c,6,-7,5,7,2);c.fill();
+ c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=1;
+ for(let i=0;i<3;i++){c.beginPath();c.moveTo(-8,-4+i*3.4);c.lineTo(8,-4+i*3.4);c.stroke()}
+ const fu=u.fur,fd=u.furD;
+ c.fillStyle=fu;c.beginPath();c.moveTo(-6,-15);c.lineTo(-7.5,-25);c.lineTo(-.5,-18);c.moveTo(6,-15);c.lineTo(7.5,-25);c.lineTo(.5,-18);c.fill();
+ c.fillStyle='#f2a0b0';c.beginPath();c.moveTo(-5.5,-17);c.lineTo(-6.6,-22.5);c.lineTo(-2.5,-18.5);c.moveTo(5.5,-17);c.lineTo(6.6,-22.5);c.lineTo(2.5,-18.5);c.fill();
+ c.fillStyle=fu;circ(c,0,-12,7);
+ if(fd){c.strokeStyle=fd;c.lineWidth=1.3;c.beginPath();c.moveTo(-6.5,-11);c.lineTo(-3.5,-11);c.moveTo(-6.5,-8.5);c.lineTo(-4,-9);c.stroke()}
+ c.fillStyle=u.muz;ell(c,3.2,-9,3.6,2.6);
+ c.fillStyle=u.eye;ell(c,.8,-12.6,1.2,1.8);ell(c,4.6,-12.6,1.2,1.8);
+ c.fillStyle='#e8798c';c.beginPath();c.moveTo(4.4,-10.4);c.lineTo(6.2,-10.4);c.lineTo(5.3,-9.3);c.fill();
+ line(c,'rgba(40,30,30,.7)',.7,[6.5,-9.5,12,-10.8]);line(c,'rgba(40,30,30,.7)',.7,[6.5,-8.6,12,-8]);
+ c.fillStyle='#26233a';c.fillRect(-7,-18,14,3);
+ c.strokeStyle=lv>=2?'#ffd34d':'#c9a03a';c.lineWidth=lv>=2?2.2:1.6;
+ c.beginPath();c.moveTo(-1,-18);c.quadraticCurveTo(-5,-21,-4.5,-26);c.moveTo(1,-18);c.quadraticCurveTo(5,-21,4.5,-26);c.stroke();
+ if(k==='ken'){
+  c.save();c.translate(7,-1);c.rotate(-1.4+sw*1.9);
+  line(c,'#e9eef5',2.2,[0,0,19,0]);line(c,'#3a2a1a',3,[-5,0,1,0]);line(c,'#c9a03a',3,[1,-2.5,1,2.5]);c.restore();
+ }else if(k==='yumi'){
+  c.strokeStyle='#6b3f1d';c.lineWidth=2.2;c.beginPath();c.arc(6,-3,12,-1.25,1.25);c.stroke();
+  const px=2+sw*7.8;line(c,'#e8e8e8',.8,[9.8,-14.4,px,-3,9.8,8.4]);
+  if(sw<.35)line(c,'#8a6a3a',1.4,[px,-3,px+16,-3]);
+ }else if(k==='yari'){
+  const e=sw*7;line(c,'#6b3f1d',2.2,[-6+e,6,20+e,-8]);
+  const tx=20+e+.88*7,ty=-8-.47*7;c.fillStyle='#e9eef5';c.beginPath();c.moveTo(tx,ty);c.lineTo(20+e+.47*2.6,-8+.88*2.6);c.lineTo(20+e-.47*2.6,-8-.88*2.6);c.fill();
+ }else{
+  c.save();c.translate(4,0);c.rotate(-.12-sw*.35);c.fillStyle='#4a2f1a';c.fillRect(-5,-2.2,11,4.4);c.fillStyle='#2b2b30';c.fillRect(5,-1.6,18,3.2);c.fillStyle='#c9a03a';c.fillRect(12,-1.8,1.5,3.6);c.restore();
+ }
  c.restore();
-}
-// 主役。動きに合わせてコマを選ぶ（0,1=立つ 2〜7=走る 10〜12=斬る 13=つっこむ 15=やられ 16=たおれる）
-function drawHero(c,x,y,lv,face,sw,st){
- c.fillStyle='rgba(0,0,0,.28)';ell(c,x,y+12,13,4);
- if(lv>=3){const p=dotSize(c);c.save();c.translate(x,y+13);c.scale(face<0?p:-p,p);
-  c.fillStyle='#2a2030';c.fillRect(14,-40,3,34);c.fillRect(16,-40,11,16);c.fillStyle='#8a4f25';c.fillRect(15,-39,1,33);c.fillStyle='#c8322a';c.fillRect(17,-39,9,14);c.fillStyle='#f6f1e7';c.fillRect(20,-35,3,5);c.fillRect(19,-34,5,3);c.restore()}
- const f=st==='down'?16:st==='dash'?13:st==='hurt'?15:sw>.66?10:sw>.33?11:sw>0?12:st==='run'?2+Math.floor(time*12)%6:Math.floor(time*2)%2;
- drawDot(c,x,y,f,0,face);
  if(lv>1){c.fillStyle='#ffd34d';for(let i=0;i<lv;i++)circ(c,x-(lv-1)*3+i*6,y+17,1.9)}
 }
 
@@ -403,7 +418,7 @@ function draw(){
  const list=[];
  for(const e of foes)if(Math.abs(e.x-cx)<W/2+40&&Math.abs(e.y-cy)<H/2+60)list.push(e);
  list.push(P);list.sort((a,b)=>a.y-b.y);
- for(const e of list){if(e===P){if(S.phase==='play'&&P.inv>0&&Math.floor(time*16)%2)continue;drawHero(g,P.x,P.y,Math.min(3,1+Math.floor((P.w.katana||1)/2)),P.face,P.sw,P.hp<=0?'down':P.inv>.6?'hurt':P.walk?'run':'')}else drawFoe(g,e)}
+ for(const e of list){if(e===P){if(P.inv>0&&Math.floor(time*16)%2)continue;drawUnit(g,P.x,P.y,'ken',Math.min(3,1+Math.floor((P.w.katana||1)/2)),P.face,P.sw)}else drawFoe(g,e)}
  for(const [bx,by] of P.bells){g.fillStyle='rgba(0,0,0,.2)';ell(g,bx,by+10,5,2);g.fillStyle='#e2b33c';circ(g,bx,by,6);g.fillStyle='#8a6a1c';g.fillRect(bx-4,by+1,8,1.5);circ(g,bx,by+3,1.4);g.fillStyle='#fff6';circ(g,bx-2,by-2,1.8)}
  for(const s of shots){g.save();g.translate(s.x,s.y);g.rotate(s.spin);g.fillStyle='#c9ced8';g.beginPath();for(let i=0;i<4;i++){const a=i*Math.PI/2;g.lineTo(Math.cos(a)*7,Math.sin(a)*7);g.lineTo(Math.cos(a+Math.PI/4)*2.2,Math.sin(a+Math.PI/4)*2.2)}g.closePath();g.fill();g.fillStyle='#3a3a44';circ(g,0,0,1.4);g.restore()}
  fx.forEach(f=>drawFx(g,f));
