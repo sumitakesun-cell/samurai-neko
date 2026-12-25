@@ -10,8 +10,9 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(APP).then(c => c.addAll(CORE.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting()));
 });
 
+// 古いためものを消すときは、侍ねこの分（neko-）だけ消す。同じ sumitakesun-cell.github.io のほかのアプリの分は消さない
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== APP && k !== FONT).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => (k.startsWith('neko-app-') || k.startsWith('neko-font-')) && k !== APP && k !== FONT).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 // ネットにつながっていれば新しいものを取り、ためておく。つながらなければためたものを使う。
