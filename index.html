@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>侍ねこ コレクション</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#191c33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="侍ねこ">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="claude:search" content="侍ねこシリーズのゲームを一つの画面から選んで遊べるコレクション。タワーディフェンス「侍ねこの砦」「侍ねこ 文武両道」、アクション「侍ねこ 斬り込み」、サバイバー系「侍ねこ 千人斬り」、撮り鉄ゲーム「侍ねこ 撮り鉄日和」、電車の運転ゲーム「侍ねこ 運転日和」、飛行機の操縦ゲーム「侍ねこ 飛行日和」、乗り物を走らせて眺める「侍ねこ のりもの日和」の8作品。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
@@ -30,6 +38,7 @@ header p{margin:6px 0 0;font-size:14px;color:#f6f1e7bb}
 .g h2{font-family:"Yuji Syuku",serif;font-weight:400;font-size:20px;line-height:1.2;margin:2px 0 0}
 .g p{margin:0;font-size:12.5px;line-height:1.45;color:#f6f1e7cc}
 footer{margin-top:22px;text-align:center;font-size:12px;color:#f6f1e788}
+#off{margin:6px 0 0}#off b{color:#8fd18a;font-weight:700}#off[hidden]{display:none}
 #player{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:10}
 #player[hidden]{display:none}
 #bar{display:flex;align-items:center;gap:8px;padding:max(4px,env(safe-area-inset-top)) 8px 4px;background:#0d0f1f;flex:none}
@@ -45,7 +54,7 @@ footer{margin-top:22px;text-align:center;font-size:12px;color:#f6f1e788}
   <p>遊びたい作品をえらんでね</p>
  </header>
  <ul id="list"></ul>
- <footer>侍ねこシリーズ・全<span id="cnt"></span>作品</footer>
+ <footer>侍ねこシリーズ・全<span id="cnt"></span>作品<p id="off" hidden></p></footer>
 </main>
 <div id="player" hidden>
  <div id="bar"><button id="back">◀ もどる</button><span id="ptitle"></span></div>
@@ -74,6 +83,20 @@ function route(){
 }
 $('back').onclick=()=>{if(pushed){pushed=false;history.back()}else location.hash=''};
 addEventListener('hashchange',route);route();
+// オフライン対応：作品を全部ためておく（新作もここから自動でためる）
+const off=$('off');
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const hint=()=>!standalone&&ios?'<br>Safari の共有ボタン →「ホーム画面に追加」で、アプリのように開けます。':'';
+if('serviceWorker' in navigator&&(/\.github\.io$/.test(location.hostname)||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
+ navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(reg=>{
+  const urls=['./','index.html',...GAMES.flatMap(g=>[`games/${g.id}.html`,`thumbs/${g.id}.jpg`])];
+  const ch=new MessageChannel();
+  ch.port1.onmessage=e=>{const d=e.data||{};off.hidden=false;
+   off.innerHTML=d.ok===d.total?'<b>✓ オフラインでも遊べます</b>'+hint():`オフライン用に ${d.ok}/${d.total} だけためました。ネットにつながったら、また開いてね。`};
+  reg.active.postMessage({type:'cache',urls},[ch.port2]);
+ }).catch(()=>{});
+}
 }
 </script>
 </body>
