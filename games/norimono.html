@@ -1234,9 +1234,12 @@ const spotView=(q,yaw,pit)=>[q.e.slice(),[q.e[0]+sin(yaw)*cos(pit)*90,q.e[1]+sin
 const gnd=(x,z)=>x>T0+2&&x<T0+TW-2&&z>Z0+2&&z<Z0+TD-2?hAt(x,z):0;
 let hinted=false;const TOUCH=matchMedia('(pointer:coarse)').matches;
 const alive=()=>units.filter(u=>u.bye==null);
-function setCam(m,smooth=true){letGo();if((m=='chase'||m=='ride')&&!sel)sel=alive()[0]||null;if((m=='chase'||m=='ride')&&!sel)m='all';if(smooth){cam.tr=1;cam.oe=cam.eye.slice();cam.ot=cam.tgt.slice()}cam.mode=m;shN=0;if(m=='auto')cam.az=1;if(m=='spot')goSpot(cam.sp.i);cam.rd.yaw=cam.rd.pit=0;shot=null;if(m!='auto')$('tunnel').classList.remove('on');ui();if(m=='all'){const a=cam.all;if(a.auto)fitAll();a.s=a.d;a.sx=a.x;a.sz=a.z;if(playing&&!hinted){hinted=true;toast('島ぜんたいの動かし方',TOUCH?'指1本で移動、2本で寄る・引く・回す。2回たたくと、そこへ寄ります。':'ドラッグで移動、ホイールで寄る・引く、右ドラッグで回転。ダブルクリックで、そこへ寄ります。',9,true)}}}
+function setCam(m,smooth=true){letGo();cam.drv=0;if((m=='chase'||m=='ride')&&!sel)sel=alive()[0]||null;if((m=='chase'||m=='ride')&&!sel)m='all';if(smooth){cam.tr=1;cam.oe=cam.eye.slice();cam.ot=cam.tgt.slice()}cam.mode=m;shN=0;if(m=='auto')cam.az=1;if(m=='spot')goSpot(cam.sp.i);cam.rd.yaw=cam.rd.pit=0;shot=null;if(m!='auto')$('tunnel').classList.remove('on');ui();if(m=='all'){const a=cam.all;if(a.auto)fitAll();a.s=a.d;a.sx=a.x;a.sz=a.z;if(playing&&!hinted){hinted=true;toast('島ぜんたいの動かし方',TOUCH?'指1本で移動、2本で寄る・引く・回す。2回たたくと、そこへ寄ります。':'ドラッグで移動、ホイールで寄る・引く、右ドラッグで回転。ダブルクリックで、そこへ寄ります。',9,true)}}}
 const chD=u=>u.d.cd||[27,40,30,36,12.5][u.t]; // 追いかけるときのきょり
-function select(u,m){sel=u;cam.ch.d=chD(u);cam.ch.pit=[.28,.44,.26,.26,.36][u.t];cam.ch.yaw=bestYaw(u,cam.ch.pit,cam.ch.d,YAWS);cam.ch.h=cam.lift=null;setCam(m||(cam.mode=='ride'?'ride':'chase'))}
+// 高速道路を走る車の目線。押すたびに、追いこし車線と走行車線の車を行き来する
+function drive(){const on=cam.drv,own=cam.own,lane=on==1?0:1,a=SLOT.filter(q=>q.rd===0&&q.lane===lane&&!(sel&&sel.slot===q)&&(!q.u||q.u.bye==null)),q=a[floor(R()*a.length)];if(!q)return;select(q.u||guest(q),'ride');cam.drv=lane?1:2;cam.own=own;ui();log('drive',[lane,sel.d.type]);toast(lane?'高速道路：追いこし車線':'高速道路：走行車線',(TOUCH?'指でなぞると':'ドラッグすると')+'、まわりを見わたせます。',4)}
+function select(u,m){sel=u;if(!u.guest)cam.own=u; // own:さいごに自分でえらんだ乗り物
+ cam.ch.d=chD(u);cam.ch.pit=[.28,.44,.26,.26,.36][u.t];cam.ch.yaw=bestYaw(u,cam.ch.pit,cam.ch.d,YAWS);cam.ch.h=cam.lift=null;setCam(m||(cam.mode=='ride'?'ride':'chase'))}
 function newShot(){shN=0;const L=alive().filter(u=>!(u.t==2&&u.state=='stop'&&u.wait>3));
  if(!L.length||R()<.24){const a=rr(0,TAU);sel=null;ui();const q=R(),c=q<.4?0:q<.7?1:2;shot={k:'over',t:0,d:11,a,p:rr(.42,.62),c:AREA[c]};shot.w=fitD(a+.2,shot.p,c)*rr(.72,1.02);return}
  if(R()<.28){const q=SPOTS.filter(s=>s.hw&&R()<.3||L.some(u=>{const p=sub(center(u),s.e),d=hypot(...p);return d<95&&d>6&&dot(p,nrm(sub(s.t,s.e)))/d>.86}));if(q.length){sel=null;ui();shot={k:'spot',t:0,d:10,i:SPOTS.indexOf(q[floor(R()*q.length)]),a:R()<.5?-1:1};return}}
@@ -1420,7 +1423,7 @@ function rain(e,f){if(rainK<.03)return;const B=24,r=nrm(cross(f,[0,1,0])),c=tm(e
 let toT=0,toC=null;const toQ=[];
 function toast(a,b,s=4,q=false){if(q&&toT>0){toQ.push([a,b,s,q]);return}if(!q&&toC&&toC[3]&&toT>3)toQ.unshift(toC);toC=[a,b,s,q];const o=$('toast');o.textContent='';const h=document.createElement('b');h.textContent=a;o.append(h,b);o.classList.add('on');toT=s}
 function ui(){for(let t=0;t<5;t++){const n=alive().filter(u=>u.t==t).length;$('b'+t).querySelector('i').className=FLEET[t].defs.length>8?'s t':FLEET[t].defs.length>5?'s':'';$('b'+t).querySelector('i').innerHTML=FLEET[t].defs.map((_,i)=>i).map(i=>`<u${i<n?' class="on"':''}></u>`).join('')}
- $('oCam').lastElementChild.textContent=CN[cam.mode];$('oTime').lastElementChild.textContent=TP[partOf(hour)][0];$('oWea').lastElementChild.textContent=WN[weather];$('oSpd').lastElementChild.textContent='×'+spd;$('bMute').textContent=mute?'音なし':'音あり';hud()}
+ $('oCam').lastElementChild.textContent=cam.drv?'高速の車':CN[cam.mode];$('bBack').textContent=cam.drv?'別の車':'しまう';$('oTime').lastElementChild.textContent=TP[partOf(hour)][0];$('oWea').lastElementChild.textContent=WN[weather];$('oSpd').lastElementChild.textContent='×'+spd;$('bMute').textContent=mute?'音なし':'音あり';hud()}
 function hud(){const m=floor(hour*60),p=partOf(hour);$('hm').textContent=`${floor(m/60)%24}:${String(m%60).padStart(2,'0')}`;$('sky').textContent=`${TP[p][0]}・${WN[weather]}`;$('ppl').textContent=total.toLocaleString();$('oTime').lastElementChild.textContent=TP[p][0];
  const sp=cam.mode=='spot';$('spot').hidden=!sp;$('mv').hidden=cam.mode!='all';cv.className=cam.mode=='all'?'grab':'';if(sp){const s=SPOTS[cam.sp.i];$('sName').textContent=`${cam.sp.i+1}　${s.n}`;$('sDesc').textContent=s.d}
  const u=cam.mode=='all'||sp?null:sel;$('info').hidden=!u;if(u){$('iName').textContent=`${u.d.type||FLEET[u.t].type} ${u.d.name}`.trim();$('iSub').textContent=status(u);$('iV').textContent=Math.round(speed(u));$('iU').textContent=FLEET[u.t].unit}
@@ -1436,8 +1439,8 @@ function launch(t){au();const F=FLEET[t],have=alive().filter(u=>u.t==t),d=(F.ord
  const u=spawn(d);if(!u){toast('線路がいっぱいです','少し待ってから、もう一度押してみてください。');return}
  log('go',d.name);sfx('go');if(t==4&&d.bc)sfx(d.w=='ambu'?'siren':'wail');if(cam.mode=='spot')ui();else select(u,cam.mode=='ride'?'ride':'chase');toast(`${d.type||F.type} ${d.name}`,u.t==2?'駐機場から滑走路へ向かいます。':t==4?`${RN[d.rd]}を走ります。`:u.at?`${u.at.name}から出発します。`:'島を走りはじめます。',3);save()}
 [0,1,2,3,4].forEach(t=>$('b'+t).onclick=()=>launch(t));
-$('bBack').onclick=()=>{const u=sel;if(!u||u.bye!=null)return;if(u.guest){sfx('click');sel=null;setCam('all');return}u.bye=.5;sfx('click');log('back',u.d.name);save();ui()};
-$('oCam').onclick=()=>{sfx('click');const o=alive().length?['auto','all','spot','chase','ride']:['auto','all','spot'];let m=o[(o.indexOf(cam.mode)+1)%o.length];if(m=='chase'&&sel){cam.ch.d=chD(sel);cam.ch.yaw=bestYaw(sel,cam.ch.pit,cam.ch.d,YAWS)}setCam(m,m!='auto');log('cam',m)};
+$('bBack').onclick=()=>{const u=sel;if(!u||u.bye!=null)return;if(cam.drv){sfx('click');drive();return}if(u.guest){sfx('click');sel=null;setCam('all');return}u.bye=.5;sfx('click');log('back',u.d.name);save();ui()};
+$('oCam').onclick=()=>{sfx('click');const o=alive().length?['auto','all','spot','drive','chase','ride']:['auto','all','spot','drive'];const dv=cam.drv;let m=o[(o.indexOf(dv?'drive':cam.mode)+1)%o.length];if(m=='drive'){drive();return}if(dv)sel=cam.own&&cam.own.bye==null&&units.includes(cam.own)?cam.own:null;if(m=='chase'&&!sel)sel=alive()[0]||null;if(m=='chase'&&sel){cam.ch.d=chD(sel);cam.ch.yaw=bestYaw(sel,cam.ch.pit,cam.ch.d,YAWS)}setCam(m,m!='auto');log('cam',m)};
 $('oTime').onclick=()=>{sfx('click');hour=TP[(partOf(hour)+1)%TP.length][1];shN=0;log('time',hour);ui()};
 $('oWea').onclick=()=>{sfx('click');weather=(weather+1)%4;if(weather==2){nijiT=45;const s=sunAt(hour)[1];if(s>.12)toast('雨があがりました','山のほうの空を見てみよう。')}log('weather',WN[weather]);ui()};
 $('oSpd').onclick=()=>{sfx('click');spd=spd%3+1;log('speed',spd);ui()};
