@@ -17,7 +17,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #tunnel{position:fixed;inset:0;background:#07080f;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s;font-size:15px;color:#f6f1e7aa}
-#tunnel.on{opacity:1;transition:none}
+#tunnel.on{opacity:1;transition:none}#tunnel.turn{opacity:1;color:transparent}
 #top{position:fixed;left:0;right:0;top:0;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));pointer-events:none}
 #clock{background:#0d0f1fb8;border-radius:12px;padding:5px 12px;font-size:13px;line-height:1.35}
 #clock b{font-size:19px;font-variant-numeric:tabular-nums;margin-right:6px}
@@ -108,9 +108,13 @@ body.ttl #dots{display:none}
 #pin::after{content:'';position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid transparent;border-top-color:#0d0f1fcc}
 #pin[hidden]{display:none}
 body.ttl #ui,body.ttl #top,body.ttl #toast{display:none}
-#ui,#top{transition:opacity .4s}
-body.idle #ui,body.idle #top{opacity:0}
-body.idle #ui *,body.idle #top *{pointer-events:none!important}
+/* メニューを隠しているとき：出すためのボタンだけを、すみに小さく残す */
+#bShow{display:none;position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));min-height:44px;padding:4px 14px;border-radius:12px;background:#0d0f1f99;font-size:14px}
+body.hid #bShow{display:block}
+body.hid #ui,body.hid #top,body.hid #pin,body.hid #dots{display:none}
+#ui,#top,#bShow{transition:opacity .4s}
+body.idle #ui,body.idle #top,body.idle #bShow{opacity:0}
+body.idle #ui *,body.idle #top *,body.idle #bShow{pointer-events:none!important}
 body.idle #cv{cursor:none}
 @media(max-width:359px){#top .r{gap:4px}#top .r button{padding:4px 8px;font-size:13px}}
 @media(max-height:460px){#ui{max-width:none;flex-direction:row;align-items:flex-end;flex-wrap:wrap}#ui .row{flex:1}#info,#spot{flex:1 1 240px}#am{flex:1 1 56%}#go,#opt{flex:1 1 45%!important}#go button{min-height:50px;font-size:13px}#go button svg{display:none}#title h1{font-size:40px;margin-top:0}#title h1 em{display:inline}}
@@ -126,8 +130,9 @@ body.idle #cv{cursor:none}
 <div id="toast" role="status"></div>
 <div id="pin" hidden></div>
 <div id="dots" aria-hidden="true"></div>
+<button id="bShow"><b>▴</b> メニュー</button>
 <div id="ui">
- <div id="zm"><button id="zIn"><b>＋</b>寄る</button><button id="zOut"><b>－</b>引く</button></div>
+ <div id="zm"><button id="zIn"><b>＋</b>寄る</button><button id="zOut"><b>－</b>引く</button><button id="bHide" aria-label="メニューを隠す"><b>▾</b>隠す</button></div>
  <div id="info" hidden>
   <div class="t"><b id="iName"></b><span id="iSub"></span></div>
   <div class="v"><b id="iV">0</b><span id="iU">km/h</span></div>
@@ -354,6 +359,22 @@ const T0=-572,Z0=-244,TW=792,TD=352,CS=2;
 const HG=[];for(let j=0;j<=TD/CS;j++){HG.push([]);for(let i=0;i<=TW/CS;i++)HG[j].push(height(T0+i*CS,Z0+j*CS))}
 const hAt=(x,z)=>{const u=clamp((x-T0)/CS,0,TW/CS-.001),v=clamp((z-Z0)/CS,0,TD/CS-.001),i=floor(u),j=floor(v),a=u-i,b=v-j;return mix(mix(HG[j][i],HG[j][i+1],a),mix(HG[j+1][i],HG[j+1][i+1],a),b)};
 const shade=(c,k)=>[16,8,0].reduce((s,b)=>s|clamp(Math.round((c>>b&255)*k),0,255)<<b,0);
+// ねこ富士をのぼる登山鉄道：山が急なので、ジグザグにのぼるスイッチバック。5段の線路（legs）を、折り返しの線（長さst）でつなぐ
+// 角度は山のまん中から見た向き（0が北、＋が東）。段ごとに、山のしゃめんに沿う道をさがす
+const TZ=(()=>{const E=[50,-62,68,-108,85,-130].map(d=>d*PI/180),n=56,st=10.6,th=7,y0=7.6,y1=34,X=(a,r)=>[8+sin(a)*r,-65-cos(a)*r];let R0=[0,1,2,3,4].map(k=>Array(n+1).fill(29-4*k)),Y,D;
+ const A=(k,i)=>mix(E[k],E[k+1],i/n),ease=t=>{t=clamp(t,0,1);const q=.14,m=1/(1-q);return t<q?m*t*t/2/q:t>1-q?1-m*(1-t)**2/2/q:m*(t-q/2)};
+ const on=(a,y)=>{let r=8;while(r<33&&hAt(...X(a,r-1.5))>y-.4)r+=.2;return r};
+ for(let q=0;q<7;q++){D=R0.map((R,k)=>{const d=[0];for(let i=1;i<=n;i++){const a=X(A(k,i-1),R[i-1]),b=X(A(k,i),R[i]);d.push(d[i-1]+hypot(a[0]-b[0],a[1]-b[1]))}return d});
+  const run=D.map(d=>d[n]-2*(st+th)),all=run.reduce((a,b)=>a+b),g=(y1-y0)/all;let y=y0;Y=D.map((d,k)=>{const b=y;y+=g*run[k];return d.map(v=>b+g*run[k]*ease((v-st-th)/run[k]))});
+  const N=Y.map((L,k)=>{let r=L.map((y,i)=>on(A(k,i),y));for(let m=0;m<10;m++)r=r.map((v,i)=>(r[max(0,i-1)]+v*2+r[min(n,i+1)])/4);return r});
+  // 上の段から順に、下の段が上の段の土台に当たらないように外がわへよける
+  for(let k=3;k>=0;k--){const up=a=>{const t=clamp((a-E[k+1])/(E[k+2]-E[k+1]),0,1)*n,i=min(n-1,floor(t));return mix(N[k+1][i],N[k+1][i+1],t-i)};N[k]=N[k].map((r,i)=>{const u=up(A(k,i)),e=D[k][n]-D[k][i];return u+(max(r,u+2.7)-u)*sst(st,st+th+3,e)});}
+  R0=N}
+ const pts=R0.map((R,k)=>R.map((r,i)=>{const p=X(A(k,i),r);return[p[0],Y[k][i],p[1]]})),legs=[];
+ for(let k=4;k>=0;k--){let p=pts[k];if(k<4)p=p.filter((_,i)=>D[k][n]-D[k][i]>st+.4).concat(pts[k+1].filter((_,i)=>D[k+1][i]<=st).reverse());legs[k]=new Path(p,false)}
+ return{legs,st,fast(x,z){let b=null;for(const P of legs){const q=P.fast(x,z);if(!b||q[0]<b[0])b=q}return b}}})();
+// 線路のわきに土をもって、しゃめんにつなげる。そのあと、線路のとおる所の地面をけずる
+for(let j=0;j<=TD/CS;j++)for(let i=0;i<=TW/CS;i++){const x=T0+i*CS,z=Z0+j*CS;if(hypot(x-8,z+65)<42){const L=TZ.legs.map(P=>P.fast(x,z));for(const[d,y]of L)if(d<9)HG[j][i]=max(HG[j][i],y-.9-max(0,d-1.6)*1.5);for(const[d,y]of L)if(d<4.5)HG[j][i]=min(HG[j][i],y-.35+max(0,d-2.5)*3)}}
 {// 地面
  for(let j=0;j<TD/CS;j++)for(let i=0;i<TW/CS;i++){
   const x=T0+i*CS,z=Z0+j*CS,a=[x,HG[j][i],z],b=[x+CS,HG[j][i+1],z],c=[x+CS,HG[j+1][i+1],z+CS],d=[x,HG[j+1][i],z+CS];
@@ -447,18 +468,19 @@ for(let s=0;s<grandC.L;s+=9){const p=grandC.at(s),f=grandC.dir(s),h=hAt(p[0],p[2
  for(let i=0;i<=n;i+=1.5){const p=grandC.at(a-i*l);W=part(p[0],p[2]);W.box(p[0],-7,p[2],2.2,p[1]+6.2,8.6,0xa08c78,0,.85,.95)}}
 // ふみきり（北町から高速道路へ行く道）
 {const s=ringN.near(75,-147),p=ringN.at(s);W=part(p[0],p[2]);for(const k of[-1,1]){W.box(p[0],RY-.1,p[2]+k*0,1.05,.08,2.3,0x8d8478);const x=p[0]+k*2.7,z=p[2]+k*3;W.cyl(x,1.5,z,.08,.08,2.7,5,0x23252c);W.bar([x,3.5,z-.5],[x,4.100,z+.5],.08,.14,0xf2c33a);W.bar([x,4.100,z-.5],[x,3.5,z+.5],.08,.14,0xf2c33a);for(const q of[-.3,.3]){W.box(x,3.05,z+q,.16,.24,.24,0xd81e28,1);lamp(x,3.2,z+q,1,0xff3020)}}}
-// ねこ富士をのぼる登山鉄道：山のまわりを1周しながら、てっぺんの近くまで上がる
-const tozan=(()=>{const n=60,q=[];for(let i=0;i<=n;i++){const t=i/n,a=t*TAU*.9,r=mix(29.5,11.5,t**1.05),x=8-sin(a)*r,z=-65-cos(a)*r;let y=0;for(const d of[-1.6,0,1.6])y=max(y,hAt(8-sin(a)*(r+d),-65-cos(a)*(r+d)));q.push([x,y+.5,z])}
- const G=(i,j)=>hypot(q[i][0]-q[j][0],q[i][2]-q[j][2])*.4,m=7;
- const top=max(...q.slice(n-m).map(p=>p[1])),lo=max(...q.slice(0,m+1).map(p=>p[1]));for(let i=0;i<=m;i++){q[i][1]=lo;q[n-i][1]=top}
- for(let i=n-1;i>m;i--)q[i][1]=max(q[i][1],q[i+1][1]-G(i,i+1));for(let i=1;i<=n;i++)q[i][1]=max(q[i][1],q[i-1][1]);
- for(let k=0;k<14;k++){const g=q.map(p=>p[1]);for(let i=m-2;i<=n-m+2;i++)q[i][1]=max(g[i],(g[i-1]+g[i]*2+g[i+1])/4)}return new Path(q,false)})();
-for(let s=0;s<tozan.L-.5;s+=2){const p=tozan.at(s),f=tozan.dir(s);let g=1e9;for(const k of[-1.4,0,1.4])g=min(g,hAt(p[0]-f[2]*k,p[2]+f[0]*k));stripY(tozan,0,2.500,-.16,max(.6,p[1]-g+1.2),0x8f8878,s,min(tozan.L,s+2),2)}
-for(let s=0;s<tozan.L-1;s+=1.7)flat(tozan,0,1.5,-.11,0x6d5644,s,s+.5,.5);for(const q of[-.42,.42])flat(tozan,q,.12,0,0x5c616b);stripY(tozan,0,.16,.02,.1,0x3a3f4a);
-// 線路のはしの壁と、ホームをささえる柱
-for(const e of[0,1]){const s=e?tozan.L-.6:.3,p=tozan.at(s),f=tozan.dir(s),g=hAt(p[0],p[2]);W=part(p[0],p[2]);W.at(p[0],0,p[2],atan2(-f[2],f[0]));W.box(0,min(g,p[1])-1.5,0,.6,p[1]-.17-min(g,p[1])+1.5,2.5,0x8f8878);W.at(0,0,0);
- for(const d of[2.5,6.5,10.5]){const q=e?tozan.L-d:d,a=tozan.at(q),b=tozan.dir(q),x=a[0]-b[2]*2.1,z=a[2]+b[0]*2.1,h=hAt(x,z);W=part(x,z);if(h<a[1]-.8)W.box(x,h-1.5,z,.7,a[1]-.7-h+1.5,.7,0xb7aea0)}}
-for(let s=3;s<tozan.L-13;s+=12){const p=tozan.at(s),f=tozan.dir(s),k=-1.2;W=part(p[0],p[2]);W.cyl(p[0]-f[2]*k,p[1]-1,p[2]+f[0]*k,.07,.06,3.9,5,0x8b9098);W.bar([p[0]-f[2]*k,p[1]+2.7,p[2]+f[0]*k],[p[0],p[1]+2.7,p[2]],.06,.06,0x8b9098)}flat(tozan,0,.04,2.65,0x3a3f4a);W=WA;
+// 登山鉄道の土台・線路・電線。折り返しの線はとなりの段と同じ場所なので、下の段でだけ作る
+TZ.legs.forEach((P,k)=>{const a=k?TZ.st:0,o=k%2?-1:1; // o:谷がわの向き
+ for(let s=a;s<P.L-.5;s+=2){const p=P.at(s),f=P.dir(s);let g=1e9;for(const q of[-1.4,0,1.4])g=min(g,hAt(p[0]-f[2]*q,p[2]+f[0]*q));const H=max(.6,p[1]-g+1.2),c=q=>shade([0xa89c86,0x9c917d,0xb0a58f][q%3],.94+hsh(s,q)*.12);
+  // 高い所は、石をつんだ石がき。色のちがう石を段につむ
+  for(let y=0,i=floor(s/2);y<H;y+=1.3,i++)stripY(P,0,2.500+(y?.04:0),-.16-y,min(1.3,H-y),c(i),s,min(P.L,s+2),2)}
+ for(let s=a;s<P.L-1;s+=1.7)flat(P,0,1.5,-.11,0x6d5644,s,s+.5,.5);for(const q of[-.42,.42])flat(P,q,.12,0,0x5c616b,a);stripY(P,0,.16,.02,.1,0x3a3f4a,a);
+ for(let s=k?TZ.st:13;s<P.L-(k==4?13:1);s+=9){const p=P.at(s),f=P.dir(s),q=1.2*o;W=part(p[0],p[2]);W.cyl(p[0]-f[2]*q,p[1]-1,p[2]+f[0]*q,.07,.06,3.9,5,0x8b9098);W.bar([p[0]-f[2]*q,p[1]+2.7,p[2]+f[0]*q],[p[0],p[1]+2.7,p[2]],.06,.06,0x8b9098)}flat(P,0,.04,2.65,0x3a3f4a,a);
+ // 線路のはしの壁。折り返す所には、合図のねこと信号
+ for(const e of k?[1]:[0,1]){const s=e?P.L-.6:.3,p=P.at(s),f=P.dir(s),g=hAt(p[0],p[2]),b=min(g,p[1])-1.5;W=part(p[0],p[2]);W.at(p[0],0,p[2],atan2(-f[2],f[0]));W.box(0,b,0,.6,p[1]-.17-b,2.5,0x8f8878);
+  if(e&&k<4){W.box(.1,p[1]-.16,0,.3,.75,1.5,0xf2c33a);W.box(1.2,b,0,2,p[1]-.17-b,2.4,0x8f8878);W.cyl(1.5,p[1]-.2,.8,.06,.06,2.4,5,0x3a3d46);W.box(1.5,p[1]+1.7,.8,.24,.75,.3,0x23252c);W.box(1.36,p[1]+2.05,.8,.06,.22,.2,0x38d070,1);const t=W.t.slice();W.at(p[0]+1.3*t[3]-.35*t[4],p[1]-.17,p[2]-1.3*t[4]-.35*t[3],atan2(t[4],t[3])+PI,.95);cat(W,[0xf0a860,0xf4efe6,0x6b6f7a,0x33343c][k],0x1d3e78)}W.at(0,0,0)}});
+// ホームをささえる柱
+for(const e of[0,1])for(const d of[2.5,6.5,10.5]){const P=TZ.legs[e*4],q=e?P.L-d:d,a=P.at(q),b=P.dir(q),x=a[0]-b[2]*2.1,z=a[2]+b[0]*2.1,h=hAt(x,z);W=part(x,z);if(h<a[1]-.8)W.box(x,h-1.5,z,.7,a[1]-.7-h+1.5,.7,0xb7aea0)}
+W=WA;
 // ---------- 高速道路 ----------
 stripY(hw,0,4.3,-.05,.75,0xb9bcc0);stripY(hw,0,4,0,0,0x575c66);
 for(const k of[-1.85,1.85])stripY(hw,k,.1,.03,0,0xf3f3ee);for(const k of[-2.1,2.1])stripY(hw,k,.14,.5,.52,0xdfe2e4);
@@ -513,7 +535,7 @@ const hut=(x,z,a,c,w=7)=>{W=part(x,z);W.at(x,max(1.4,hAt(x,z)-.3),z,a);W.box(0,0
 const stN=[stop2(ringN,'野球場前',9,-133.5,-2.2,21),stop2(ringN,'北町',10,-186,2.2*-1,21),stop2(ringN,'みずうみ',-57,-158,-2.2,18)];
 const stGA=[stop2(grandA,'ふじみ',-14,-104,-2.2,36),stop2(grandA,'温泉北口',-380,-101.5,-2.2,36),stop2(grandA,'花の里',-355,-194.7,-2.2,36)];
 const stGB=[stop2(grandB,'ふじみ',-14,-104,-2.2,36),stop2(grandB,'北町',10,-194.7,-2.2,36),stop2(grandB,'花の里',-355,-194.7,-2.2,36),stop2(grandB,'温泉北口',-380,-101.5,-2.2,36)];
-const stT=[stop2(tozan,'ふもと（ふじみ）',...(p=>[p[0],p[2]])(tozan.at(6.5)),1.95,11),stop2(tozan,'ねこ富士 山頂',...(p=>[p[0],p[2]])(tozan.at(tozan.L-6.5)),1.95,11)];
+const stT=[0,4].map(k=>{const P=TZ.legs[k],p=P.at(k?P.L-6.5:6.5);return stop2(P,k?'ねこ富士 山頂':'ふもと（ふじみ）',p[0],p[2],1.95,11)});
 const HUT=[[-355,-185.500,0,0xa03a5a],[-380,-93.5,.02,0x3f5f5a],[-50.500,-153,PI/2,0x2b6b8a]];HUT.forEach(h=>hut(...h));W=WA;
 // 新幹線の駅
 const stS=[[shin,1.7],[shin2,-1.7]].map(([P,k])=>{const f=(name,x,z,off,o)=>{const c=P.near(x,z);W=part(x,z);return{name,s:c,seat:platform(P,c,46,off,2.3,VY+.55),...o}},r=[f('ねこ城下（新幹線）',0,-32.7+k,-2.75,{hub:true}),f('ゆけむり温泉',STX,-32.7+k,-6.35,{side:true}),f('北町（新幹線）',STN,NZ-k,-2.75)];W=WA;return r});
@@ -612,12 +634,12 @@ const SPOTS=[
  {n:'東の大カーブ',d:'新幹線が大きくまがって走りぬける',e:[143,12,-172],t:[171,8,-128],f:1.1,deck:1},
  {n:'北のアーチ橋',d:'青い橋をわたる新幹線と、北の海',e:[-108,9,-188],t:[-180,9,-207],f:1.05,deck:1},
  {n:'鉄橋の見える丘',d:'蒸気機関車が海の上の鉄橋をわたる',e:[-112,8,-79],g:true,t:[-180,6,-89],f:1.05,deck:1,rl:1},
- {n:'登山電車のふもと',d:'ねこ富士をぐるりとのぼっていく',e:[-46,15,-92],g:true,t:[-2,20,-76],f:1.15,deck:1,rl:1},
+ {n:'登山電車のふもと',d:'スイッチバックで、ねこ富士をのぼっていく',e:[-46,15,-92],g:true,t:[-2,20,-76],f:1.15,deck:1,rl:1},
  {n:'ねこ海浜の砂浜',d:'海辺の駅に電車が着く',e:[-78,3.6,41],g:true,t:[-70.5,3.4,10],f:1.05,deck:1},
  {n:'クルーズふ頭',d:'豪華客船を目の前で見あげる',e:[127,6.500,81.500],t:[96,5.500,87.5],f:1.1},
  {n:'漁港',d:'漁船が出ていき、魚市場がにぎわう',e:[15.500,7,38.5],t:[12.500,1.500,53],f:1.1},
  {n:'工事現場',d:'ショベルカーとクレーンがはたらく',e:[88,3.5,-172],g:true,t:[95,4,-183.5],f:1.15,deck:1},
- {n:'花火の浜',d:'夜7時から9時は、海の上に花火があがる',e:[-58,3.6,31],g:true,t:[-35,27,82],f:1.35,deck:1}
+ {n:'花火の浜',d:'夏の夜7時から9時は、海の上に花火があがる',e:[-58,3.6,31],g:true,t:[-35,27,82],f:1.35,deck:1}
 ];
 const treeKeep=[];
 SPOTS.forEach(s=>{const g=hAt(s.e[0],s.e[2]);if(s.g)s.e[1]+=max(g,0);const d=nrm(sub(s.t,s.e)),h=hypot(d[0],d[2]);s.yaw=atan2(d[0],d[2]);s.pit=Math.asin(d[1]);
@@ -627,8 +649,8 @@ W=WA;
 // 家・ビル・木
 const spots=[],free=(x,z,r)=>spots.every(s=>(s[0]-x)**2+(s[1]-z)**2>(r+s[2])**2),keep=[[-12,0,7.6],[0,-26.4,3],[8,-26.4,3],[-8,-26.4,3],[FW[0],FW[2],6],[-101,0,6],[-93,81,3]];keep.push([STX,-20,3],[STX+9,-20,3],[STX-9,-20,3],[WX-8,14,4.6],[WX+14,4,6],[WX+22,6,3],[WX+30,8,6],[WX+37,10,3],[WX-24,-2,6],[WX-17,0,3],[WX+20,22,6],[WX+27,24,3],[WX+72,50,2],[WX+86,40,2],[WX+98,27,2],[WX+56,57,2],[WX-75,-166,2],[WX-98,-148,2],[9,-155,14.5],[96,15,5],[125,-91,5.5],[78,-144,2.5],[72,-150,2.5],...HUT.map(h=>[h[0],h[1],4.6]),[STN,NZ+6.3,5],[STN-9,NZ+6.3,5],[STN+9,NZ+6.3,5],[-66,-150,5],...treeKeep);keep.forEach(k=>spots.push(k));
 stR.forEach(s=>{const p=rail.at(s.s),f=rail.dir(s.s);for(const k of[-5,0,5])for(const q of[5,-4.6])spots.push([p[0]+f[0]*k-f[2]*q,p[2]+f[2]*k+f[0]*q,2.2])});
-[[ringN,stN],[grandA,stGA],[grandB,stGB],[tozan,stT]].forEach(([P,L])=>L.forEach(q=>{for(let k=-17;k<=17;k+=4){if(P===tozan&&abs(k)>6||P===ringN&&abs(k)>10)continue;const p=P.at(q.s+k),f=P.dir(q.s+k);spots.push([p[0]+f[2]*2.6,p[2]-f[0]*2.6,1.8],[p[0]-f[2]*2.6,p[2]+f[0]*2.6,1.8])}}));
-const okAt=(x,z,r)=>{if(inAir(x,z,r)||PIER.some(q=>x>q[0]-r&&x<q[1]+r&&z>q[2]-r&&z<q[3]+r)||abs(x-95)<15+r&&abs(z+183)<8.5+r||beach(x,z)[0]>.25)return false;const h=hAt(x,z);if(h<1.35||h>25)return false;if(x>-120?rail.dist(x,z)<r+2.3||river.dist(x,z)<r+3||z>-60&&road1.dist(x,z)<r+1.8:z>-40&&road2.dist(x,z)<r+1.8)return false;if(z<-60&&(grandC.fast(x,z)[0]<r+4.4||x>-80&&x<95&&z<-120&&ringN.fast(x,z)[0]<r+2.4)||hypot(x-8,z+65)<36&&tozan.fast(x,z)[0]<r+2)return false;if(z<-85){const d=hw.fast(x,z)[0];if(d<r+4.4||hypot(x-HWE,z-hwZ(HWE))<20||hypot(x-HWW,z-hwZ(HWW))<20||x>-60&&x<80&&road4.fast(x,z)[0]<r+1.8||x>-400&&x<-328&&z<-140&&z>-167||x>90&&x<141&&z>-103||x>60&&ramps.some(P=>P.fast(x,z)[0]<r+1.8)||x>-240&&x<-134)return false}if(x>85&&road3.fast(x,z)[0]<r+1.6)return false;if(x<WX+88&&x>WX+57&&z>-11&&z<20)return false;if(x>WX-17&&x<WX+33&&z>71)return false;if(abs(z+32.7)<r+(abs(x-STX)<SW+4?9.5:5.4)&&x<PORT+4&&x>WEND-4)return false;if((x>PORT+24||x<WEND-24||z<-185)&&loopD(x,z)<r+(abs(x-STN)<26?7.5:5.4))return false;if(x>-45&&x<-5&&z>28.6)return false;if(x>-69.5&&x<-46.5&&z>-8&&z<8)return false;return free(x,z,r)};
+[[ringN,stN],[grandA,stGA],[grandB,stGB],[TZ.legs[0],[stT[0]]],[TZ.legs[4],[stT[1]]]].forEach(([P,L])=>L.forEach(q=>{for(let k=-17;k<=17;k+=4){if(TZ.legs.includes(P)&&abs(k)>6||P===ringN&&abs(k)>10)continue;const p=P.at(q.s+k),f=P.dir(q.s+k);spots.push([p[0]+f[2]*2.6,p[2]-f[0]*2.6,1.8],[p[0]-f[2]*2.6,p[2]+f[0]*2.6,1.8])}}));
+const okAt=(x,z,r)=>{if(inAir(x,z,r)||PIER.some(q=>x>q[0]-r&&x<q[1]+r&&z>q[2]-r&&z<q[3]+r)||abs(x-95)<15+r&&abs(z+183)<8.5+r||beach(x,z)[0]>.25)return false;const h=hAt(x,z);if(h<1.35||h>25)return false;if(x>-120?rail.dist(x,z)<r+2.3||river.dist(x,z)<r+3||z>-60&&road1.dist(x,z)<r+1.8:z>-40&&road2.dist(x,z)<r+1.8)return false;if(z<-60&&(grandC.fast(x,z)[0]<r+4.4||x>-80&&x<95&&z<-120&&ringN.fast(x,z)[0]<r+2.4)||hypot(x-8,z+65)<36&&TZ.fast(x,z)[0]<r+2)return false;if(z<-85){const d=hw.fast(x,z)[0];if(d<r+4.4||hypot(x-HWE,z-hwZ(HWE))<20||hypot(x-HWW,z-hwZ(HWW))<20||x>-60&&x<80&&road4.fast(x,z)[0]<r+1.8||x>-400&&x<-328&&z<-140&&z>-167||x>90&&x<141&&z>-103||x>60&&ramps.some(P=>P.fast(x,z)[0]<r+1.8)||x>-240&&x<-134)return false}if(x>85&&road3.fast(x,z)[0]<r+1.6)return false;if(x<WX+88&&x>WX+57&&z>-11&&z<20)return false;if(x>WX-17&&x<WX+33&&z>71)return false;if(abs(z+32.7)<r+(abs(x-STX)<SW+4?9.5:5.4)&&x<PORT+4&&x>WEND-4)return false;if((x>PORT+24||x<WEND-24||z<-185)&&loopD(x,z)<r+(abs(x-STN)<26?7.5:5.4))return false;if(x>-45&&x<-5&&z>28.6)return false;if(x>-69.5&&x<-46.5&&z>-8&&z<8)return false;return free(x,z,r)};
 const house=(x,z,h,big,rd)=>{const d=rd.near(x,z),f=rd.dir(d);W.at(x,h-.3,z,atan2(-f[2],f[0])+(R()<.5?0:PI/2));
  if(big&&R()<.6){const t=rr(3.4,8),w=rr(2.4,3.2),c=[0xe9e4d8,0xd8dde2,0xc9b79c,0xb9c6cf,0xe6cdb4][floor(R()*5)];W.box(0,0,0,w,t,w,c);for(let y=.9;y<t-.6;y+=1.05)for(const s of[-1,1])for(let i=-1;i<=1;i++){W.box(i*w*.29,y,s*w/2,.46,.6,.07,0x3f5a75,R()<.62?.95:0);W.box(s*w/2,y,i*w*.29,.07,.6,.46,0x3f5a75,R()<.62?.95:0)}W.box(0,t,0,w*.5,.5,w*.4,0xa7abb0)}
  else{const w=rr(2.1,2.9),d=rr(1.7,2.2),t=rr(1.2,1.6)+(R()<.3?.9:0),c=[0xf6efe0,0xeadcc4,0xd9c3a0,0xf3f1ea][floor(R()*4)];W.box(0,0,0,w,t,d,c);W.gable(0,t,0,w+.6,rr(.8,1.15),d+.7,[0x46526b,0x5a4a42,0x8a4030,0x3f6a6a,0x5e6470][floor(R()*5)],c);for(const s of[-1,1])for(const i of[-.27,.27])W.box(i*w,t-.85,s*d/2,.5,.5,.07,0x3f5a75,R()<.75?.95:0)}};
@@ -983,7 +1005,7 @@ const LINES=[
  {P:ringN,v:14,acc:2.6,dec:3.2,gap:5,stops:stN,wait:5}, // 北町の環状線
  {P:grandA,v:23,acc:3,dec:3.6,gap:8,stops:stGA,wait:6}, // 島めぐり線の外まわり（特急）
  {P:grandB,v:13,acc:1.8,dec:2.6,gap:8,stops:stGB,wait:7}, // 島めぐり線の内まわり
- {P:tozan,v:6,acc:1.2,dec:1.4,gap:4,stops:stT,wait:8,shuttle:true}, // 登山鉄道（行ったり来たり）
+ {P:TZ.legs[0],v:6.5,acc:1.2,dec:1.4,gap:4,stops:stT,wait:8,shuttle:true}, // 登山鉄道（行ったり来たり）
  {P:cruise,v:13,acc:.8,dec:.7,gap:12,stops:[{name:'クルーズふ頭',hub:1,s:cruise.near(95,88.9),seat:[0,1,2,3,4].map(i=>[[87+i*4,APY,83.2-i%2*.8],[0,0,1]])},{name:'ゆけむり島の沖',s:cruise.near(-350,154)}],wait:16}, // 豪華客船
  {P:fishP,v:6,acc:.9,dec:1,gap:4,stops:[{name:'漁港',s:fishP.near(9.8,51)},{name:'沖の漁場',fg:1,wait:24,s:fishP.near(4,130)},{name:'沖の漁場',fg:1,wait:24,s:fishP.near(-26,131)}],wait:12} // 漁船
 ];
@@ -998,7 +1020,7 @@ function spawn(d,first){
  const t=d.t,l=lineOf(d),len=ulen(d),u={id:++serial,d,t,line:l,len,s:0,v:0,state:'stop',wait:first?rr(1,9):2,next:0,born:0,dist:0,trips:0,at:null};
  if(t==4){const q=freeSlot(d);if(!q)return null;putCar(u,q);q.u=u;units.push(u);return u}
  if(t==2){u.q=planeP[FLEET[2].defs.indexOf(d)];u.ph=0;u.hold=0;units.push(u);return u}
- if(l.shuttle){u.s=len+.8;u.dir=1;u.at=l.stops[0];units.push(u);return u}
+ if(l.shuttle){u.line=Object.assign(Object.create(l),{P:TZ.legs[0]});u.leg=0;u.s=len+.8;u.dir=1;u.at=l.stops[0];units.push(u);return u}
  let s=null;
  if(t==1){// 城下の駅へ向かう道・そのほかの駅の手前から、空いているところをさがす
   for(const st of l.stops)for(const k of[95,150,210]){const c=mod(st.s-k,l.P.L);if(s==null&&clear(l,c,len)&&roomy(l,c,len))s=c}u.state='run'}
@@ -1020,11 +1042,14 @@ const putCar=(u,q)=>{u.slot=q;u.line={P:q.P,v:q.v,stops:[]};u.dir=q.dir;u.v=q.v;
 const stepCar=(u,dt)=>{u.s=slotS(u.slot);u.dist+=u.v*dt};
 const rnd=(a,b)=>floor(a+Math.random()*(b-a));
 LINES.forEach(l=>{if(l)Object.defineProperty(l,'n',{get:()=>max(1,units.filter(u=>u.line===l&&u.bye==null).length)})});
-// 登山電車：はしからはしまで行って、もどってくる
+// 登山電車：段のはしまで行ったら向きを変えて、つぎの段へ。ふもとと山頂の駅で折り返す
 function shuttle(u,dt){const l=u.line,E=u.dir>0?l.P.L-.8:u.len+.8;
- if(u.state=='stop'){u.v=0;if((u.wait-=dt)<=0){{const d=u.s>l.P.L/2+u.len/2?-1:1;if(d!=u.dir&&u===sel){cam.ch.yaw*=-1;cam.ch.h=null;cam.tr=1;cam.oe=cam.eye.slice();cam.ot=cam.tgt.slice()}u.dir=d}u.state='run';u.at=null;if(heard(u))sfx('bell')}return}
+ if(u.state=='stop'){u.v=0;if((u.wait-=dt)<=0){const turn=u.sw||(u.leg?-1:1)!=u.dir;if(u.sw){u.leg+=u.dir;l.P=TZ.legs[u.leg];u.s=u.dir>0?u.len+.8:l.P.L-.8;u.sw=false}else u.dir=u.leg?-1:1;
+  // 前と後ろが入れかわる。追いかける見方とおまかせでは、カメラは同じ場所のまま。乗っているときは、暗くした間に反対の運転台へうつる
+  if(turn&&u===sel){cam.ch.yaw=mod(cam.ch.yaw+TAU,TAU)-PI;cam.ch.h=null;shN=0;if(shot&&shot.u===u)shot.o=PI-(shot.o||0)}
+  u.state='run';u.at=null;if(heard(u))sfx('bell')}return}
  const d=abs(E-u.s);u.v=min(l.v,u.v+l.acc*dt,sqrt(2*l.dec*d)+.1);const m=min(d,u.v*dt);u.s+=u.dir*m;u.dist+=m;
- if(d-m<.02){u.s=E;u.v=0;u.state='stop';u.at=l.stops[u.dir>0?1:0];u.wait=l.wait+rr(0,2);board(u,u.at);if(u.dir>0)find('tozan');if(heard(u))sfx('chime')}}
+ if(d-m<.02){u.s=E;u.v=0;u.state='stop';if(u.leg!=(u.dir>0?4:0)){u.sw=true;u.wait=2.4;return}u.at=l.stops[u.dir>0?1:0];u.wait=l.wait+rr(0,2);board(u,u.at);if(u.dir>0)find('tozan');if(heard(u))sfx('chime')}}
 function stepUnit(u,dt){
  u.born+=dt;if(u.bye!=null){u.bye-=dt;if(u.bye<=0){if(u.slot)u.slot.u=null;units.splice(units.indexOf(u),1);if(sel===u){sel=null;if(cam.mode=='chase'||cam.mode=='ride')setCam('all')}}return}
  if(u.t==2){const q=u.q;
@@ -1074,6 +1099,7 @@ function status(u){
  if(u.t==4)return`${RN[u.slot.rd]}を走っています`;
  if(u.at&&u.at.fg)return u.d.fire&&env.night>.3?'漁火をともして、いかを集めています':'沖の漁場で、漁をしています';
  if(u.t==2){const q=u.q,alt=u.q.P.at(u.s)[1]-APY;if(u.state=='stop')return u.held>3?'滑走路の順番待ちです':'駐機場で出発の準備中';if(u.s<q.up){return abs(u.q.P.at(u.s)[2]-RZ)<1?'滑走路を走って離陸！':'滑走路へ向かっています'}if(u.s>=q.dn)return u.v>7?'着陸！ 速さを落としています':'駐機場へもどっています';if(u.s>q.dn-190)return'着陸に向けて下りています';return`島のまわりを飛行中（高さ ${floor(alt*30)*10}m）`}
+ if(u.sw)return'スイッチバック：向きを変えています';
  if(u.line.shuttle&&u.state=='run')return u.dir>0?`のぼっています（${floor(u.line.P.at(u.s)[1]*3)*10}m）`:'ふもとへおりています';
  if(u.state=='stop'&&u.yld)return`「${u.yld.d.name}」を先に通しています`;
  if(u.state=='stop')return u.at?`${u.at.name}に${u.t==3?'到着しています':'停車中'}`:'出発を待っています';
@@ -1093,8 +1119,8 @@ const FIND=[
  ['dusk','夕焼けと飛行機','夕方の空を飛行機が飛ぶ','夕方の光は、空気の中を長く通ってくるよ。その間に青い光は散らばり、残った赤い光が目に届くから、夕焼けは赤いんだ。'],
  ['night','夜の新幹線','夜の島を新幹線が走る','本物の新幹線は、原則として夜中の0時から朝6時まで走らないよ。そのあいだに線路の点検や工事をしているんだ。'],
  ['shinya','真夜中のあかり','深夜の島を、電車が明かりをつけて走る','町がねむっている真夜中にも、貨物列車は荷物をのせて走っているよ。朝までに、遠くの町へとどけるんだ。'],
- ['hanabi','花火と船','花火があがる夜の海を、船が進む（夜7時〜9時ごろ・雨や雪でない日）','船は夜、右に緑、左に赤の明かりをつけるよ。ほかの船から見て、どちらを向いているかがわかるんだ。'],
- ['finale','花火のフィナーレ','花火大会の終わりごろ（夜8時半すぎ）に、海の近くで花火をながめる','花火の色は、まぜてある金属で決まるよ。赤はストロンチウム、緑はバリウム、青は銅、黄色はナトリウム。燃えるときに、それぞれの色で光るんだ。'],
+ ['hanabi','花火と船','花火があがる夏の夜の海を、船が進む（夜7時〜9時ごろ・雨や雪でない日）','船は夜、右に緑、左に赤の明かりをつけるよ。ほかの船から見て、どちらを向いているかがわかるんだ。'],
+ ['finale','花火のフィナーレ','夏の花火大会の終わりごろ（夜8時半すぎ）に、海の近くで花火をながめる','花火の色は、まぜてある金属で決まるよ。赤はストロンチウム、緑はバリウム、青は銅、黄色はナトリウム。燃えるときに、それぞれの色で光るんだ。'],
  ['shiki','四季めぐり','春・夏・秋・冬を、ぜんぶながめる','季節があるのは、地球がかたむいたまま、太陽のまわりを回っているからだよ。だから日本が夏のとき、南半球のオーストラリアは冬なんだ。'],
  ['snow','雪の日の電車','雪の中を電車が走る','線路の分かれ目（ポイント）は、雪や氷がはさまると動かなくなるよ。だから寒い地方では、ヒーターなどで温めているんだ。'],
  ['niji','雨あがりの虹','昼間に、雨あがりの虹が出る','虹は、太陽と反対側の空に出るよ。太陽を背にしてさがすと見つけやすいんだ。'],
@@ -1109,7 +1135,7 @@ const FIND=[
  ['rekidai','新幹線のうつりかわり','0系・100系・700系の3つを、同時に走らせる','0系は1964年、東海道新幹線といっしょに登場。100系は1985年に登場し、2階建ての車両があったよ。700系は1999年から。カモノハシのような顔で、トンネルの音をおさえたんだ。'],
  ['sl','鉄橋をわたるSL','蒸気機関車が、海の上の鉄橋をわたる','石炭をもやして湯をわかし、その蒸気の力で車輪を回すよ。「デゴイチ」とよばれるD51形は1115両も作られ、日本でいちばん数の多い機関車なんだ。'],
  ['tokkyu','特急のすれちがい','特急「つむじ丸」が、島めぐり線でほかの列車とすれちがう','「特急」は「特別急行」を短くした言葉。とまる駅を少なくして、遠くまで早く着くようにしているよ。'],
- ['tozan','雲に近い駅','登山電車が、ねこ富士の山頂の駅に着く','箱根の登山電車は、1000m進むあいだに80mも上る急な坂を走るよ。向きを変えながらジグザグにのぼる「スイッチバック」もあるんだ。'],
+ ['tozan','雲に近い駅','登山電車が、ねこ富士の山頂の駅に着く','急な山を、前と後ろを入れかえながらジグザグにのぼる方法を「スイッチバック」というよ。1000m進むあいだに80mも上る、箱根の登山電車でも使われているんだ。'],
  ['kaihin','海の見える駅','電車が、砂浜のとなりの「ねこ海浜」駅に止まる','歩くとキュッキュッと音がする砂浜を「鳴き砂」というよ。きれいな砂のつぶが、こすれ合って鳴るんだ。京都の琴引浜などが有名だよ。'],
  ['cruise','豪華客船の入港','豪華客船が、クルーズふ頭に着く','船の大きさを表す「総トン数」は、重さではなく、船の中の広さを表す数だよ。大きな客船では、10万をこえるものもあるんだ。'],
  ['isaribi','夜の海の漁火','夜、いか釣り漁船が沖で明かりをともす','いかを集めるための明るい光を「集魚灯」というよ。たくさんの船がともす光は、宇宙からの写真にも写るんだ。'],
@@ -1289,7 +1315,7 @@ const CN={auto:'おまかせ',all:'島ぜんたい',spot:'スポット',chase:'�
 let shot=null,shN=0; // shN:かげを描きなおすまでの回数
 // 島がまるごと画面に入る距離をはかる（ボタンや時計にかくれない範囲で）
 const RIMM=[[-118,2,-14],[-96,2,-52],[-40,20,-72],[8,48,-65],[80,16,-58],[116,2,-14],[188,2,27],[188,2,68],[36,2,65],[-93,14,81],[-104,2,79],[-93,2,95],[193,2,-118],[178,2,-196],[120,2,-222],[15,2,-228],[-90,2,-205],[-135,2,-105],[162,2,-40],[-150,37,-122]],RIMW=[[-555,2,-118],[-535,2,-196],[-470,2,-222],[-368,2,-228],[-268,2,-205],[-238,2,-105],[-226,37,-122],[-482,2,-5],[-452,30,-32],[-368,27,-66],[-300,15,-52],[-240,2,-5],[-165,37,-33],[-262,14,30],[-335,2,87],[-375,2,87],[-442,38,32]],AREA=[[25,2,-70],[WX-20,2,-70],[-175,2,-72]],RIMS=[RIMM,RIMW,RIMM.concat(RIMW)];
-function fitD(yaw,pit,k=2,cx=AREA[k][0]){const tall=vh>vw,f=tall?.98:.76,Pj=persp(f,vw/vh,.45,9000),top=1-2*(tall?72:14)/vh,bot=-1+2*($('ui').offsetHeight+(tall&&vw<760||vh<430?60:8))/vh,c=[cx,2,AREA[k][2]];Pj[9]=-lift;
+function fitD(yaw,pit,k=2,cx=AREA[k][0]){const tall=vh>vw,f=tall?.98:.76,Pj=persp(f,vw/vh,.45,9000),top=1-2*(tall?72:14)/vh,bot=-1+2*($('ui').offsetHeight+(tall&&vw<760||vh<430?60:8))/vh,c=[cx,2,AREA[k][2]];Pj[9]=-liftT;
  for(let d=90;d<2400;d*=1.02){const M=mmul(Pj,lookAt(orb(c,yaw,pit,d),c,[0,1,0]));if(RIMS[k].every(p=>{const q=xf(M,...p),w=M[3]*p[0]+M[7]*p[1]+M[11]*p[2]+M[15];return w>1&&abs(q[0]/w)<.96&&q[1]/w<top&&q[1]/w>bot}))return d}return 2400}
 function fitAll(){const a=cam.all,tall=vh>vw;a.yaw=tall?1.36:.2;a.pit=tall?.66:.55;a.z=AREA[2][2];a.d=1e9;for(let x=-200;x<20;x+=12){const d=fitD(a.yaw,a.pit,2,x);if(d<a.d){a.d=d;a.x=x}}a.auto=true}
 // ビュースポット
@@ -1311,7 +1337,7 @@ function newShot(){shN=0;const L=alive().filter(u=>!(u.t==2&&u.state=='stop'&&u.
  // 乗り物おまかせ：乗り物が出ていないときは、道を走るふつうの車を追う
  if(am==2&&!L.length){const a=traffic();if(a.length)L.push(guest(a[floor(R()*a.length)][0]))}
  // 花火の時間は、ときどき花火のよく見える場所へ
- if(am!=2&&hanabi&&R()<.45){if(R()<.5||am==1){spotShot(SPOTS.length-1);return}sel=null;ui();shot={k:'over',t:0,d:12,a:rr(0,TAU),p:.13,w:vh>vw?125:95,c:[-33,24,80]};return}
+ if(am!=2&&hanabi&&R()<.45){if(R()<.5||am==1){spotShot(SPOTS.length-1);return}sel=null;ui();shot={k:'over',t:0,d:12,a:rr(0,TAU),p:.13,w:vh>vw?125:95,c:[-33,24,80],fw:true};return}
  if(!L.length||am!=2&&R()<.24){const a=rr(0,TAU);sel=null;ui();const q=R(),c=q<.4?0:q<.7?1:2;shot={k:'over',t:0,d:11,a,p:rr(.42,.62),c:AREA[c]};shot.w=fitD(a+.2,shot.p,c)*rr(.72,1.02);return}
  if(!am&&R()<.28){const q=SPOTS.filter(s=>s.hw&&R()<.3||L.some(u=>{const p=sub(center(u),s.e),d=hypot(...p);return d<95&&d>6&&dot(p,nrm(sub(s.t,s.e)))/d>.86}));if(q.length){spotShot(SPOTS.indexOf(q[floor(R()*q.length)]));return}}
  let u=L[floor(R()*L.length)];if(u===sel&&L.length>1)u=L[(L.indexOf(u)+1)%L.length];sel=u;
@@ -1341,30 +1367,27 @@ function camera(dt){
   w.lp=mix(w.lp??0,pp-w.pit,1-exp(-dt*6));return[orb(c,w.yaw,min(1.45,w.pit+w.lp),w.s),c]};
  if(m!='spot')cam.dz=1;const zk=1-exp(-dt*7);{const a=cam.all;a.s=mix(a.s??a.d,a.d,zk);a.sx=mix(a.sx??a.x,a.x,zk);a.sz=mix(a.sz??a.z,a.z,zk);if(m=='all')glide(dt);a.sy=mix(a.sy??2,2+max(0,gnd(a.sx,a.sz)-2)*(1-sst(150,320,a.s)),zk)}cam.ch.s=mix(cam.ch.s??cam.ch.d,cam.ch.d,zk);cam.as=mix(cam.as??1,cam.az,zk);
  if(m=='auto'){
-  if(!shot||(shot.t+=dt)>shot.d||shot.u&&(shot.u.bye!=null||!shot.u.guest&&!units.includes(shot.u)||shot.k=='ride'&&inTun(shot.u))){newShot();cam.ch.h=cam.lift=null;snap=true;ui()}
+  if(!shot||(shot.t+=dt)>shot.d||shot.fw&&!hanabi&&!sparks.length||shot.u&&(shot.u.bye!=null||!shot.u.guest&&!units.includes(shot.u)||shot.k=='ride'&&inTun(shot.u))){newShot();cam.ch.h=cam.lift=null;snap=true;ui()}
   const u=shot.u,k=shot.k,base=u?chD(u)*.93:0;
   if(k=='over'){[e,t]=[orb(shot.c,shot.a+shot.t*.035,shot.p,shot.w*clamp(cam.as,.4,1.3)),shot.c]}
   else if(k=='spot'){const q=SPOTS[shot.i];[e,t]=spotView(q,q.yaw+shot.a*(shot.t-5)*.02,q.pit);fov=min(1.35,q.f*(tall?1.15:.8))}
   else if(k=='fixed'){t=center(u);e=shot.e;const l=hypot(t[0]-e[0],t[2]-e[2]);fov=clamp(22/l,tall?.5:.36,fov)}
   else if(k=='ride'&&!inTun(u)&&(t=ride(u)))[e,t]=t;
-  else [e,t]=chase(u,k=='side'?shot.y*1.5+shot.t*.03:k=='front'?PI+shot.y*.7:shot.y,shot.p,min(260,base*(k=='side'?.9:k=='far'?3.4:1)*cam.as));
+  else [e,t]=chase(u,(k=='side'?shot.y*1.5+shot.t*.03:k=='front'?PI+shot.y*.7:shot.y)+(shot.o||0),shot.p,min(260,base*(k=='side'?.9:k=='far'?3.4:1)*cam.as));
  }else if(m=='spot'){const s=cam.sp,q=SPOTS[s.i];[e,t]=spotView(q,s.yaw,s.pit);cam.dz=mix(cam.dz??1,s.z,zk);fov=min(1.6,q.f*(tall?1.15:.8)*cam.dz)
  }else if(m=='all'||!sel){[e,t]=overview();
  }else if(m=='ride'){fov=tall?1.12:.92;const r=inTun(sel)?null:ride(sel);if(r)[e,t]=r;else{tun=true;e=cam.eye;t=cam.tgt}
  }else{[e,t]=chase(sel,cam.ch.yaw,cam.ch.pit,cam.ch.s)}
- $('tunnel').classList.toggle('on',tun);
+ {const u=m=='ride'?sel:m=='auto'&&shot.k=='ride'?shot.u:null,w=!!u&&!tun&&!!u.line.shuttle&&u.state=='stop'&&u.wait<.35*spd,T=$('tunnel').classList;T.toggle('on',tun);T.toggle('turn',w)}
  if(!(m=='ride'||m=='spot'||m=='auto'&&(shot.k=='ride'||shot.k=='spot')))e[1]=max(e[1],gnd(e[0],e[2])+1.5,1.2);
- if(snap)cam.tr=0;
+ if(snap){cam.tr=0;lift=liftT}
  if(cam.tr>0&&!tun){cam.tr=max(0,cam.tr-dt/.9);const k=sst(0,1,cam.tr);cam.eye=e.map((v,i)=>mix(v,cam.oe[i],k));cam.tgt=t.map((v,i)=>mix(v,cam.ot[i],k))}else{cam.eye=e;cam.tgt=t}
  cam.fov=mix(cam.fov,fov,snap?1:1-exp(-dt*6))}
 
 // ---------- 花火・雪・雨 ----------
 // shells:のぼっていく玉 sparks:ひらいた火の粉 flash:まわりと海を照らす光（3つまで）
 let sparks=[],shells=[],flash=[],fwT=0,boomT=0,fwN=0,FN=0;const FP=new Float32Array(9),FC=new Float32Array(9);
-const FWC=[[1,.3,.22],[1,.75,.25],[.4,.68,1],[.45,1,.55],[1,.5,.85],[.75,.55,1],[1,.95,.85]],GOLD=[1,.68,.28],
- // 季節の色あい：春はさくら色、夏は全部、秋は金と赤、冬は白と青
- FWS=[[4,4,3,6,5,1],[0,1,2,3,4,5],[0,1,1,6,0,5],[2,6,2,5,6,4]];
-const fwCol=()=>FWC[R()<.6?FWS[season][floor(R()*6)]:floor(R()*7)];
+const FWC=[[1,.3,.22],[1,.75,.25],[.4,.68,1],[.45,1,.55],[1,.5,.85],[.75,.55,1],[1,.95,.85]],GOLD=[1,.68,.28], fwCol=()=>FWC[floor(R()*7)];
 const far1=p=>{const d=hypot(cam.eye[0]-p[0],cam.eye[1]-p[1],cam.eye[2]-p[2]);return d>420?0:playing?1-d/460:0};
 // 玉を打ちあげる。kind:ひらき方 T:のぼる時間
 const shoot=(kind,x,z,y,T=rr(1.1,1.5),c=fwCol(),c2=fwCol())=>{if(shells.length<40)shells.push({p:[x,.5,z],o:[x,.5,z],h:y,t:0,T,kind,c,c2,r:rr(.9,1.15)})};
@@ -1394,7 +1417,7 @@ function program(){const x=rr(-62,-4),z=rr(62,98),y=rr(29,46),B=a=>a[floor(R()*a
  if(h<20.2){if(fwN%3==0){const c=fwCol();for(let i=-3;i<=3;i++)shoot('ko',-33+i*8,80,rr(15,18)+6-abs(i)*2,.75+abs(i)*.07,c,FWC[6]);return 1}shoot(B(['senrin','yanagi','wa','pachi']),x,z,y+4);return rr(.6,1)}
  if(h<20.6){shoot(B(['kiku','botan','senrin','pachi','neko','heart','yanagi']),x,z,y);if(R()<.5)shoot(B(['botan','kiku','wa']),rr(-62,-4),z,rr(28,48));return rr(.5,.8)}
  if(fwN%2)shoot('kamuro',x,z,rr(37,50));else for(let i=0;i<3;i++)shoot(i?'ko':B(['botan','kiku','pachi']),rr(-62,-4),rr(64,92),i?rr(14,24):rr(32,50),i?rr(.6,.9):1.2);return rr(.32,.55)}
-function fireworks(dt){const on=hour>=19&&hour<20.97&&(weather==0||weather==2||weather==4)&&rainK<.3&&snowK<.3;if(on&&!hanabi){fwT=0;fwN=0;if(playing)log('hanabi',SN[season])}hanabi=on;boomT-=dt;if(!on&&env.day>.3){sparks=[];shells=[];flash=[]} // 昼に切りかえたら、すぐ消す
+function fireworks(dt){const on=season==1&&hour>=19&&hour<20.97&&(weather==0||weather==2||weather==4)&&rainK<.3&&snowK<.3;if(on&&!hanabi){fwT=0;fwN=0;if(playing)log('hanabi')}hanabi=on;boomT-=dt;if(!on&&env.day>.3){sparks=[];shells=[];flash=[]} // 昼に切りかえたら、すぐ消す
 
  if(hanabi&&(fwT-=dt)<0){fwT=program();const w=far1([-33,10,80]);if(w>.3&&R()<.45)sfx('hyu',w)}
  for(const s of shells){s.t+=dt;const u=min(1,s.t/s.T);s.p[1]=s.o[1]+(s.h-s.o[1])*(1-(1-u)**2);s.p[0]=s.o[0]+sin(s.t*5+s.o[2])*.3*u;if(u>=1){s.x=1;burst(s)}}if(shells.length)shells=shells.filter(s=>!s.x);
@@ -1409,7 +1432,7 @@ function fwDraw(){for(const s of shells)for(let i=0;i<7;i++){const u=max(0,s.t/s
 function weatherStep(dt){
  // 天気：ボタンで変えたときはすぐに、ひとりでに変わるときは30秒ほどかけて移る
  if(playing&&(wxT-=dt)<0&&weather!=2)wxNext();
- if(wxAuto&&(weather==1||weather==3)&&hour>17.5&&hour<21){wxWet=true;setWx(4,true)} // 花火の前には、ひとりでに降った雨や雪をやませる
+ if(wxAuto&&(weather==1||weather==3)&&season==1&&hour>17.5&&hour<21){wxWet=true;setWx(4,true)} // 花火の前には、ひとりでに降った雨や雪をやませる
  const to=(v,t,r)=>mix(v,t,1-exp(-dt*r));rainK=to(rainK,weather==1?1:0,wxAuto?.13:.9);snowK=to(snowK,weather==3?1:0,wxAuto?.11:.35);cloudK=to(cloudK,weather==4?1:weather==1||weather==3?1:weather==2?.25:0,wxAuto?.16:.9);if(weather==2){nijiT-=dt;if(nijiT<=0){setWx(0,true)}}
  for(let i=0;i<4;i++)seK[i]=to(seK[i],i==season?1:0,1.6);{const q=seK[0]+seK[1]+seK[2]+seK[3];for(let i=0;i<4;i++)seK[i]/=q}
  const s=sunAt(hour)[1];niji=mix(niji,weather==2&&s>.12&&rainK<.5?1:0,1-exp(-dt*(wxAuto?.25:.6)));
@@ -1499,7 +1522,7 @@ function trails(){rb.length=0;const c=tm(m3([.9,.95,1],[1,1,1],env.day).map((v,i
   if(u.t==2&&u.state=='run'){const alt=u.q.P.at(u.s)[1];if(alt>14&&env.wet<.5&&!u.d.cessna)for(const s of u.d.jumbo?[-4.3,-2.3,2.3,4.3]:[-1.95,1.95])ribbon(u.q.P,u.s,4,62,s,t=>.05+t*.45,t=>(1-t)*.36*sst(14,22,alt),null,c)}}}
 function wake(u,s,b,k,c){let q=null;for(let i=0;i<=16;i++){const t=i/16,d=1.2+t*(u.len+15),p=u.line.P.at(u.s-d),f=u.line.P.dir(u.s-d),o=s*(b*sst(0,.18,t)+t*t*7+.1),w=.16+t*.7,a=(1-t)**1.3*.55*k,A=[p[0]-f[2]*(o-w),.12,p[2]+f[0]*(o-w)],B=[p[0]-f[2]*(o+w),.12,p[2]+f[0]*(o+w)];if(q){const v=(p,a)=>rb.push(p[0],p[1],p[2],c[0],c[1],c[2],a);v(q[0],q[2]);v(q[1],q[2]);v(B,a);v(q[0],q[2]);v(B,a);v(A,a)}q=[A,B,a]}}
 const tm=c=>c.map(v=>(clamp(v*(1+v*.12)/(1+v*.42),0,1))**(1/2.2));
-let VP=ID,lift=0;
+let VP=ID,lift=0,liftT=0,hid=false; // liftT:めざすlift hid:メニューを隠している
 const inView=g=>{for(const[i,s]of[[0,1],[0,-1],[1,1],[1,-1],[3,0]]){const q=[0,1,2,3].map(k=>VP[k*4+3]+(s?s*VP[k*4+i]:0));if(q[0]*g.x+q[1]*g.y+q[2]*g.z+q[3]<-g.r*hypot(q[0],q[1],q[2]))return false}return true};
 function draw(){
  light();const e=cam.eye,t=cam.tgt,V=lookAt(e,t,[0,1,0]),as=vw/vh,wide=hypot(e[0]-t[0],e[1]-t[1],e[2]-t[2]),Pj=persp(cam.fov,as,wide>120?4:.4,wide>120?9000:3000);Pj[9]=-lift; // 下のボタンのぶん、景色を上へずらす
@@ -1561,12 +1584,12 @@ function ui(){for(let t=0;t<5;t++){const n=alive().filter(u=>u.t==t).length;$('b
 function hud(){const m=floor(hour*60),p=partOf(hour);$('hm').textContent=`${floor(m/60)%24}:${String(m%60).padStart(2,'0')}`;$('sky').textContent=`${TP[p][0]}・${WN[weather]}`;$('ppl').textContent=total.toLocaleString();$('oTime').lastElementChild.textContent=TP[p][0];
  const au_=cam.mode=='auto',ss=au_&&shot&&shot.k=='spot',sp=cam.mode=='spot'||ss;$('spot').hidden=!sp;$('am').hidden=!au_;if(au_)[...$('am').querySelectorAll('button')].forEach((b,i)=>b.setAttribute('aria-pressed',i==cam.am));$('mv').hidden=cam.mode!='all';cv.className=cam.mode=='all'?'grab':'';if(sp){const i=ss?shot.i:cam.sp.i,s=SPOTS[i];$('sName').textContent=`${i+1}　${s.n}`;$('sDesc').textContent=s.d}
  const u=cam.mode=='all'||sp?null:sel;$('info').hidden=!u;if(u){$('iName').textContent=`${u.d.type||FLEET[u.t].type} ${u.d.name}`.trim();$('iSub').textContent=status(u);$('iV').textContent=Math.round(speed(u));$('iU').textContent=FLEET[u.t].unit}
- lift=playing?clamp(($('ui').offsetHeight-60)/vh,0,.3):0;}
+ liftT=playing?clamp((hid?0:$('ui').offsetHeight-60)/vh,0,.3):0;}
 // 遠くから追いかけるときは、乗り物の上に名札を出す
 function pin(){const o=$('pin'),u=sel,far=hypot(cam.eye[0]-cam.tgt[0],cam.eye[1]-cam.tgt[1],cam.eye[2]-cam.tgt[2])>75;let show=false;if(playing&&u&&u.bye==null&&far&&cam.mode!='all'&&cam.mode!='spot'){const p=center(u);p[1]+=3;const w=VP[3]*p[0]+VP[7]*p[1]+VP[11]*p[2]+VP[15];if(w>1){const q=xf(VP,...p),x=(q[0]/w*.5+.5)*vw,y=(.5-q[1]/w*.5)*vh;if(x>30&&x<vw-30&&y>90&&y<vh-$('ui').offsetHeight&&!(x>vw-110&&y>vh-$('ui').offsetHeight-120)){show=true;if(o.textContent!=u.d.name)o.textContent=u.d.name;o.style.transform=`translate(${x.toFixed(1)}px,${(y-8).toFixed(1)}px) translate(-50%,-100%)`}}}o.hidden=!show}
 // 島ぜんたいを見ているとき、ビュースポットの場所を番号で出す
 const dots=SPOTS.map((s,i)=>{const o=document.createElement('i');o.textContent=i+1;$('dots').append(o);return o}),dotP=[];
-function drawDots(){const on=playing&&cam.mode=='all';$('dots').hidden=!on;dotP.length=0;if(!on)return;const B=vh-$('ui').offsetHeight-8;SPOTS.forEach((s,i)=>{const p=s.e,w=VP[3]*p[0]+VP[7]*(p[1]+2)+VP[11]*p[2]+VP[15],q=xf(VP,p[0],p[1]+2,p[2]),x=(q[0]/w*.5+.5)*vw,y=(.5-q[1]/w*.5)*vh,ok=w>1&&x>4&&x<vw-4&&y>70&&y<B;dots[i].style.display=ok?'':'none';dots[i].className=seenS[i]?'on':'';if(ok){dots[i].style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;dotP.push([x,y,i])}})}
+function drawDots(){const on=playing&&cam.mode=='all'&&!hid;$('dots').hidden=!on;dotP.length=0;if(!on)return;const B=vh-$('ui').offsetHeight-8;SPOTS.forEach((s,i)=>{const p=s.e,w=VP[3]*p[0]+VP[7]*(p[1]+2)+VP[11]*p[2]+VP[15],q=xf(VP,p[0],p[1]+2,p[2]),x=(q[0]/w*.5+.5)*vw,y=(.5-q[1]/w*.5)*vh,ok=w>1&&x>4&&x<vw-4&&y>70&&y<B;dots[i].style.display=ok?'':'none';dots[i].className=seenS[i]?'on':'';if(ok){dots[i].style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;dotP.push([x,y,i])}})}
 const spotGo=d=>{sfx('click');if(cam.mode=='auto'){if(shot&&shot.k=='spot'){spotShot(mod(shot.i+d,SPOTS.length));ui()}return}goSpot(cam.sp.i+d);cam.tr=0;ui()};$('sPrev').onclick=()=>spotGo(-1);$('sNext').onclick=()=>spotGo(1);
 function launch(t){au();const F=FLEET[t],have=alive().filter(u=>u.t==t),d=(F.order||F.defs.map((_,i)=>i)).map(i=>F.defs[i]).find(d=>!have.some(u=>u.d===d)); // orderは出てくる順番
  if(!d){const i=have.indexOf(sel),u=have[(i+1)%have.length];sfx('click');select(u);return}
@@ -1580,13 +1603,17 @@ $('oTime').onclick=()=>{sfx('click');hour=TP[(partOf(hour)+1)%TP.length][1];shN=
 // 天気：ボタンは 晴れ→くもり→雨→雨あがり→雪。そのままにしておくと、ひとりでにゆっくり変わる
 const setWx=(w,auto)=>{weather=w;wxAuto=!!auto;wxT=rr(...[[90,150],[50,80],[45,46],[60,90],[35,60]][w])+(auto?0:30);if(w==2){nijiT=45;if(sunAt(hour)[1]>.12)toast('雨があがりました','山のほうの空を見てみよう。',4,!!auto)}log('weather',WN[w]+(auto?'（自動）':''));ui()};
 let wxWet=false; // 雨や雪のあとのくもりか（つぎは晴れにする）
-function wxNext(){const p=[.5,.55,.45,.65][season],fw=hour>17.5&&hour<21.2; // 花火の時間と、その少し前には降らせない
+function wxNext(){const p=[.5,.55,.45,.65][season],fw=season==1&&hour>17.5&&hour<21.2; // 花火の時間と、その少し前には降らせない
  if(weather==0){wxWet=false;setWx(4,true)}else if(weather==4){if(!wxWet&&!fw&&R()<p)setWx(season==3?3:1,true);else setWx(0,true)}
  else if(weather==1){if(R()<.65)setWx(2,true);else{wxWet=true;setWx(4,true)}}else if(weather==3){wxWet=true;setWx(4,true)}}
 $('oWea').onclick=()=>{sfx('click');wxWet=false;setWx([4,2,3,0,1][weather])};
 $('oSea').onclick=()=>{sfx('click');season=(season+1)%4;seP=true;seT=0;shN=0;log('season',SN[season]);save();ui()};
 $('oSpd').onclick=()=>{sfx('click');spd=spd%3+1;log('speed',spd);ui()};
 $('bMute').onclick=()=>{au();mute=!mute;save();ui()};
+// ---------- メニューを隠す ----------
+const setHid=on=>{if(hid==on)return;letGo();sfx('click');hid=on;document.body.classList.toggle('hid',on);log('menu',on?'hide':'show');hud();if(cam.mode=='all'&&cam.all.auto)fitAll();stir();$(on?'bShow':'bHide').focus({preventScroll:true})};
+for(const i of['bHide','bShow'])$(i).onkeydown=e=>{if(e.repeat)e.preventDefault()};
+$('bHide').onclick=()=>setHid(true);$('bShow').onclick=()=>setHid(false);
 // ---------- 全画面 ---------- 使えない端末（iPhoneなど）では、画面いっぱいに見せて操作の部品をかくす
 let wide=false,idleT=0;const DE=document.documentElement,fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
 const pop=()=>document.body.classList.contains('ttl')||$('book').classList.contains('on');
@@ -1631,7 +1658,7 @@ const step=out=>{sfx('click');const m=cam.mode,k=out?1.45:1/1.45;
  else if(m=='chase'){if(out&&cam.ch.d>=259){cam.all.auto=true;setCam('all')}else if(!out&&cam.ch.d<=9.1&&sel)setCam('ride');else zoom(k)}
  else if(m=='auto'&&shot&&shot.k=='spot'){cam.sp.i=shot.i;setCam('spot',false);zoom(k)}
  else if(m=='spot'&&out&&cam.sp.z>=1.249){cam.all.auto=true;setCam('all')}
- else{if(m=='auto'&&shot&&shot.u&&(shot.k=='ride'||shot.k=='fixed')){shot.k='chase';shot.p=.32;shot.y=bestYaw(shot.u,.32,30,YAWS);shot.t=0;cam.ch.h=cam.lift=null}zoom(k)}
+ else{if(m=='auto'&&shot&&shot.u&&(shot.k=='ride'||shot.k=='fixed')){shot.k='chase';shot.p=.32;shot.y=bestYaw(shot.u,.32,30,YAWS);shot.t=shot.o=0;cam.ch.h=cam.lift=null}zoom(k)}
  log('zoom',`${out?'out':'in'} ${m}>${cam.mode}`)};
 $('zOut').onclick=()=>step(true);$('zIn').onclick=()=>step(false);
 cv.addEventListener('pointerdown',e=>{if(!playing)return;try{cv.setPointerCapture(e.pointerId)}catch(_){}ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size==1)moved=0;else moved=99;if(document.body.classList.contains('idle')){moved=8;stir()}pinD=0});
@@ -1644,7 +1671,7 @@ function pick(x,y){let b=cam.mode=='all'?32:52,u=null,s=-1;for(const[p,q,i]of do
  if(!u&&s<0)for(const[q,P]of traffic()){if(dE(P)>150)continue;const w=VP[3]*P[0]+VP[7]*P[1]+VP[11]*P[2]+VP[15];if(w<1)continue;const g=xf(VP,P[0],P[1]+.5,P[2]),d=hypot((g[0]/w*.5+.5)*vw-x,(.5-g[1]/w*.5)*vh-y);if(d<min(b,cam.mode=='all'?13:30)){b=d;u=guest(q)}}
  if(u){sfx('click');select(u,'chase')}else if(s>=0){sfx('click');cam.sp.i=s;setCam('spot')}
  else if(cam.mode=='all'){const n=performance.now(),g=ground(x,y);if(n-tapT<380&&hypot(x-tapP[0],y-tapP[1])<30&&g){sfx('click');place(...g);cam.all.d=clamp(cam.all.d*.45,40,260);tapT=0;log('cam','goto')}else{tapT=n;tapP=[x,y]}}}
-addEventListener('keydown',e=>{if(e.key=='Meta')letGo();if(!playing||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;if($('book').classList.contains('on')){if(e.key=='Escape')$('bkX').click();return}const k=e.key.toLowerCase();if(k=='escape'&&wide&&!fsEl()){setWide(false);return}if((cam.mode=='spot'||cam.mode=='auto'&&shot&&shot.k=='spot')&&(k=='arrowleft'||k=='arrowright')){spotGo(k=='arrowleft'?-1:1);return}if(cam.mode=='all'&&(k.startsWith('arrow')||k=='q'||k=='e')){e.preventDefault();if(k=='q'||k=='e')held.yaw=k=='q'?-1:1;else held[k]=1;if(k=='q'||k=='e')turn(held.yaw*.08,0);return}const b={1:'b0',2:'b1',3:'b2',4:'b3',5:'b4',c:'oCam',t:'oTime',w:'oWea',s:'oSea',x:'oSpd',m:'bMute',f:'bFull','-':'zOut','+':'zIn',';':'zIn','=':'zIn'}[k];if(b)$(b).click()});
+addEventListener('keydown',e=>{if(e.key=='Meta')letGo();if(!playing||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;if($('book').classList.contains('on')){if(e.key=='Escape')$('bkX').click();return}const k=e.key.toLowerCase();if(k=='escape'&&wide&&!fsEl()){setWide(false);return}if(k=='escape'&&hid){setHid(false);return}if((cam.mode=='spot'||cam.mode=='auto'&&shot&&shot.k=='spot')&&(k=='arrowleft'||k=='arrowright')){spotGo(k=='arrowleft'?-1:1);return}if(cam.mode=='all'&&(k.startsWith('arrow')||k=='q'||k=='e')){e.preventDefault();if(k=='q'||k=='e')held.yaw=k=='q'?-1:1;else held[k]=1;if(k=='q'||k=='e')turn(held.yaw*.08,0);return}const b={1:'b0',2:'b1',3:'b2',4:'b3',5:'b4',c:'oCam',t:'oTime',w:'oWea',s:'oSea',x:'oSpd',m:'bMute',f:'bFull',h:hid?'bShow':'bHide','-':'zOut','+':'zIn',';':'zIn','=':'zIn'}[k];if(b)$(b).click()});
 
 addEventListener('resize',()=>{hud();if(cam.mode=='all'&&cam.all.auto)fitAll()});
 // ---------- くり返し ----------
@@ -1653,7 +1680,7 @@ let last=0,fpsS=null,fpsW=8,hudT=0,scT=0,fpsN=0,fpsT=0,warm=0,slow=0,slowN=0,raw
 function tick(h){tk++;clock+=h;if(sel&&sel.guest)stepCar(sel,h);for(const u of units.slice())stepUnit(u,h);for(const l of LINES)if(l)for(const s of l.stops)if(s.seat&&s.n<5)s.n+=h*.28;hour=(hour+h/12*(hanabi?.4:hour>=22.6||hour<4?.8:hour>20.8||hour<4.8?2.2:1))%24}
 function sim(dt){let r=min(dt,.1)*spd;while(r>1e-6){const h=min(r,1/30);tick(h);r-=h}}
 function loop(now){requestAnimationFrame(loop);const raw=max(0,(now-last)/1000),dt=min(raw,.25);last=now;if(gl.isContextLost())return;
- sim(dt);const d=min(dt,.1);weatherStep(d);camera(d);litD=d;draw();pin();drawDots();sound(d);
+ sim(dt);const d=min(dt,.1);weatherStep(d);lift=mix(lift,liftT,1-exp(-d*7));camera(d);litD=d;draw();pin();drawDots();sound(d);
  if(toT>0&&(toT-=d)<=0){if(toQ.length){toT=0;toast(...toQ.shift())}else{toC=null;$('toast').classList.remove('on')}}
  if((hudT-=d)<0){hudT=.2;if(playing)hud()}if((scT-=d)<0){scT=.4;if(playing)scenes()}
  // 重いときは自動で軽くする
@@ -1664,7 +1691,7 @@ setInterval(()=>{if(playing&&!document.hidden)save()},20000);
 // はじめの画面のうしろでは、見本の乗り物が走る
 hour=16.7;for(const[t,i]of[[0,0],[1,0],[2,0],[3,1]])spawn(FLEET[t].defs[i],true);cam.mode='auto';shot={k:'over',t:0,d:14,a:.3,p:.5,w:fitD(.5,.5,0)*.62,c:AREA[0]};
 {const x=gl.getExtension('WEBGL_debug_renderer_info');log('boot',{prev:prevEnd&&{end:prevEnd.st,sec:prevEnd.sec,ago:Math.round((T00-prevEnd.t)/1000)},ms:Math.round(performance.now()),tri:triN,ua:navigator.userAgent,gpu:x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),tex:gl.getParameter(gl.MAX_TEXTURE_SIZE),pt:[...gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)]})}ui();
-window.nori={get shot(){return shot},SLOT,traffic,cruise,fishP,road1,road2,road5,guest,CH,beach,ringN,grandA,grandB,grandC,tozan,sport:Gsport,ramps,shin2,loopC,inTun,lineOf,ground,pan,proj:p=>{const w=VP[3]*p[0]+VP[7]*p[1]+VP[11]*p[2]+VP[15],q=xf(VP,...p);return[(q[0]/w*.5+.5)*vw,(.5-q[1]/w*.5)*vh]},held,units,F:FLEET,cam,find,get hour(){return hour},set hour(v){hour=v},set weather(v){weather=v;nijiT=45;wxT=1e9},get found(){return found},get season(){return season},set season(v){season=v;seK=[0,1,2,3].map(i=>i==v?1:0)},get weather(){return weather},get wx(){return[wxT,wxAuto,cloudK,rainK,snowK]},set wxT(v){wxT=v},weatherStep,get sparks(){return sparks},TREES,SL,KOI,WS,get logs(){return logs},get info(){return{triN,qual,clock,hour,weather}},spawn:(t,i)=>spawn(FLEET[t].defs[i]),select,setCam,step:s=>{for(let i=0;i<s*30;i++){tick(1/30);if(i%12==0)scenes()}},stat:status,center,cars,planeP,LINES,SPOTS,hAt,shin,sea,hw,road3,road4,hwCars,hwY,hwZ,drag,ground,held,pick,get dots(){return dotP}};
+window.nori={get shot(){return shot},SLOT,traffic,cruise,fishP,road1,road2,road5,guest,CH,beach,ringN,grandA,grandB,grandC,TZ,sport:Gsport,ramps,shin2,loopC,inTun,lineOf,ground,pan,proj:p=>{const w=VP[3]*p[0]+VP[7]*p[1]+VP[11]*p[2]+VP[15],q=xf(VP,...p);return[(q[0]/w*.5+.5)*vw,(.5-q[1]/w*.5)*vh]},held,units,F:FLEET,cam,find,get hour(){return hour},set hour(v){hour=v},set weather(v){weather=v;nijiT=45;wxT=1e9},get found(){return found},get season(){return season},set season(v){season=v;seK=[0,1,2,3].map(i=>i==v?1:0)},get weather(){return weather},get wx(){return[wxT,wxAuto,cloudK,rainK,snowK]},set wxT(v){wxT=v},weatherStep,get sparks(){return sparks},TREES,SL,KOI,WS,get logs(){return logs},get info(){return{triN,qual,clock,hour,weather}},spawn:(t,i)=>spawn(FLEET[t].defs[i]),select,setCam,step:s=>{for(let i=0;i<s*30;i++){tick(1/30);if(i%12==0)scenes()}},stat:status,center,cars,planeP,LINES,SPOTS,hAt,shin,sea,hw,road3,road4,hwCars,hwY,hwZ,drag,ground,held,pick,get dots(){return dotP}};
 requestAnimationFrame(t=>{last=t;loop(t)});
 }
 </script>
