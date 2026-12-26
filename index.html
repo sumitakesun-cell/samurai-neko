@@ -41,6 +41,7 @@ footer{margin-top:22px;text-align:center;font-size:12px;color:#f6f1e788}
 #off{margin:6px 0 0}#off b{color:#8fd18a;font-weight:700}#off[hidden]{display:none}
 #player{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:10}
 #player[hidden]{display:none}
+#bar[hidden]{display:none!important}
 #bar{display:flex;align-items:center;gap:8px;padding:max(4px,env(safe-area-inset-top)) 8px 4px;background:#0d0f1f;flex:none}
 #bar button{font:inherit;color:inherit;border:0;background:var(--card);border-radius:9px;min-height:34px;padding:2px 12px;font-size:13px;cursor:pointer}
 #bar span{font-family:"Yuji Syuku",serif;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -63,7 +64,7 @@ footer{margin-top:22px;text-align:center;font-size:12px;color:#f6f1e788}
 {
 const GAMES=[
  {id:'dochu',title:'侍ねこ 大あばれ道中',tag:'横スクロール',isNew:true,desc:'走って、跳んで、斬る！ ドット絵の侍ねこが、竹林から天守まで4つの道とボスにいどむ。つかまった仲間を助けると助太刀に来てくれる。'},
- {id:'norimono',title:'侍ねこ のりもの日和',tag:'眺める',desc:'2つの島に電車・新幹線・飛行機・船を走らせて眺める。1周できる新幹線、蒸気機関車、登山鉄道、高速道路、砂浜。ビュースポット25か所。'},
+ {id:'norimono',title:'侍ねこ のりもの日和',tag:'眺める',desc:'2つの島に電車・新幹線・飛行機・船・はたらく車を走らせて眺める。豪華客船の港、漁火のともる漁港、蒸気機関車、登山鉄道、砂浜。ビュースポット28か所。'},
  {id:'hikou',title:'侍ねこ 飛行日和',tag:'操縦',desc:'パイロットになって離陸し、金の輪をくぐって次の空港へふんわり着陸。'},
  {id:'bunbu',title:'侍ねこ 文武両道',tag:'タワーディフェンス',desc:'レベル5で進化！ 図鑑と豆知識で、遊びながら歴史やことばも覚えられる。'},
  {id:'toride',title:'侍ねこの砦',tag:'タワーディフェンス',desc:'侍ねこを並べて、押し寄せる敵から城を守る。シリーズ第1作。'},
@@ -80,10 +81,12 @@ let last=null,pushed=false;
 function route(){
  const g=GAMES.find(x=>x.id===location.hash.slice(1));
  if(g){$('ptitle').textContent=g.title;const src=`games/${g.id}.html`;let f=$('frame');if(!f||f.dataset.src!==src){if(f)f.remove();f=document.createElement('iframe');f.id='frame';f.title=g.title;f.allow='autoplay; fullscreen';f.dataset.src=src;f.src=src;$('player').appendChild(f)}$('player').hidden=false;document.title=g.title;last=g.id;setTimeout(()=>{try{$('frame').focus()}catch(e){}},50)}
- else{pushed=false;$('player').hidden=true;const f=$('frame');if(f)f.remove();document.title='侍ねこ コレクション';if(last){const b=document.querySelector(`.g[data-id="${last}"]`);if(b)b.focus({preventScroll:false})}}
+ else{pushed=false;$('player').hidden=true;$('bar').hidden=false;const f=$('frame');if(f)f.remove();document.title='侍ねこ コレクション';if(last){const b=document.querySelector(`.g[data-id="${last}"]`);if(b)b.focus({preventScroll:false})}}
 }
 $('back').onclick=()=>{if(pushed){pushed=false;history.back()}else location.hash=''};
 addEventListener('hashchange',route);route();
+// 作品から「画面いっぱいに」と頼まれたら、上の帯をかくす（全画面の機能がない iPhone 用）
+addEventListener('message',e=>{const f=$('frame');if(f&&e.source===f.contentWindow&&e.data&&e.data.neko==='wide')$('bar').hidden=!!e.data.on});
 // オフライン対応：作品を全部ためておく（新作もここから自動でためる）
 const off=$('off');
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
