@@ -529,7 +529,7 @@ stripY(shinM,0,15,-.27,.95,0xd3d0c8,OK0-40,OK0+40);
 for(const road of[road1,road2,road4,road5,road6]){strip(road,0,3.2,1.86,.25,0x6d7078);for(let s=0;s<road.L-1;s+=3)strip(road,0,.12,1.9,0,0xf0efe8,s,s+1.4,1.4);
 for(let s=0;s<road.L;s+=9){const p=road.at(s),f=road.dir(s),k=2,x=p[0]-f[2]*k,z=p[2]+f[0]*k;if(!overS(p)){W.cyl(x,1.4,z,.07,.05,2.6,4,0x4a4f58);lamp(x,4.1,z,2.2,0xffd08a)}const h=hAt(p[0],p[2]);if(h<.7&&road!==road5)W.box(p[0],-2,p[2],1,3.6,2.4,0xb4b0a6)}}
 // 空港へ行く道と連絡橋
-for(const P of[road3,road7]){stripY(P,0,1.95,0,.3,0x6d7078);for(const k of[-1.05,1.05])for(const[a,b]of ranges(P,(s,p)=>hAt(p[0],p[2])<.9))stripY(P,k,.1,.45,.5,0xe5e2da,a,b);
+for(const P of[road3,road7]){stripY(P,0,1.95,0,.3,0x6d7078,0,P.L,1.5);for(const k of[-1.05,1.05])for(const[a,b]of ranges(P,(s,p)=>hAt(p[0],p[2])<.9&&!inPad(p[0],p[2])))stripY(P,k,.1,.45,.5,0xe5e2da,floor(a/1.5)*1.5,b,1.5);
  for(let s=0;s<P.L;s+=14){const p=P.at(s),f=P.dir(s),k=-1.35,h=hAt(p[0],p[2]);if(h<.9)W.box(p[0],max(-6,h)-1,p[2],1,2.6-max(-6,h),1.5,0xb4b0a6);if(overS(p))continue;W.cyl(p[0]-f[2]*k,1.4,p[2]+f[0]*k,.07,.05,2.6,4,0x4a4f58);lamp(p[0]-f[2]*k,4.1,p[2]+f[0]*k,2.2,0xffd08a)}}
 // 高速道路の入口と出口
 const hwP=(x,z)=>{const s=hw.near(x,z),p=hw.at(s),f=hw.dir(s);return[p[0]+f[2]*2.75,p[1]-.06,p[2]-f[0]*2.75]};
@@ -957,7 +957,8 @@ within(FISH,()=>{
  W.box(x0+10,y,z0+5.400,5,1.900,2.4,0xe9edf0);W.box(x0+10,y+1.900,z0+5.400,5.300,.16,2.7,0x2f7d5a);for(let i=0;i<3;i++)W.win(x0+8.5+i*1.5,i==2?y+.1:y+.75,z0+4.2,i==2?.7:.9,i==2?1.4:.7,-1,0,i==2?0x5a6570:0x34506b,i==2?0:.9,0xffffff);
  for(let i=0;i<8;i++){const h=y+i*1.700;for(const s of[-1,1])for(const q of[-1,1])W.bar([x0+1.500+s*.5,h,z0+3+q*.5],[x0+1.500+s*.5,h+1.700,z0+3+q*.5],.14,.14,0xe2a52c);W.k=1;for(const s of[-1,1])W.bar([x0+1.500-.5,h,z0+3+s*.5],[x0+1.500+.5,h+1.700,z0+3+s*.5],.09,.09,0xe2a52c);W.k=null}W.box(x0+1.500,y,z0+3,2.2,.5,2.2,0xb9bec4);lamp(x0+1.500,y+16.4,z0+3,2.2,0xff4030);
  for(const[x,z,a]of[[-5,4.500,1.900],[3,-5.300,.6],[-1.400,1.200,2.700]]){W.at(x0+x,y,z0+z,a,.95);cat(W,[0xf0a860,0x6b6f7a,0xf4efe6][abs(floor(x))%3],0x3f6fa8);W.ball(0,1.030,0,.32,.2,.34,0xf6d23a,9,5);W.at(0,0,0)}}
-for(const[n,w]of[['parliament',7],['redTower',3],['skyTower',3],['gold',3],['stage',5],['gate',4],['shuri',6]]){const p=LMK[n];WALL.push([zone(p[0],p[2]),-w,w,0,p[1]+7,-4,4])}
+for(const[n,w]of[['parliament',7],['gold',3],['stage',5],['gate',4],['shuri',6]]){const p=LMK[n];WALL.push([zone(p[0],p[2]),-w,w,0,p[1]+7,-4,4])}
+for(const[n,h]of[['redTower',24],['skyTower',30]]){const p=LMK[n];WALL.push([zone(p[0],p[2]),-3.4,3.4,0,h,-3.4,3.4])}
 for(const Z of AIRS)WALL.push([Z,66,122,0,8,26,33],[Z,52,58,0,16,28,34]);
 WALL.push([AIR,83,115,0,7,71.5,77.8],[AIR,48.9,73.1,0,5.4,72.6,76.4],[FISH,17,26,0,8.5,43.4,49.8]);
 
@@ -1799,7 +1800,7 @@ function newShot(){shN=0;const L=alive().filter(u=>!(u.t==2&&u.state=='stop'&&u.
 const orb=(c,yaw,pit,d)=>[c[0]+sin(yaw)*cos(pit)*d,c[1]+sin(pit)*d,c[2]+cos(yaw)*cos(pit)*d];
 // カメラと乗り物の間をさえぎる物：山・新幹線の高架（DECK）・建物（WALL）
 const onDeck=(x,z)=>{const i=Math.round((x-T0)/CS),j=Math.round((z-Z0)/CS);return i>=0&&j>=0&&i<NX&&j<NZ_&&DECK[j*NX+i]};
-const blocked=(q,sea)=>{const g=gnd(q[0],q[2]);if(g>4&&g+(sea?1:4.5)>q[1])return true;if(q[1]>17)return false;if(q[1]>5.6&&q[1]<8.2&&onDeck(q[0],q[2]))return true;return WALL.some(w=>{const Z=w[0];if(abs(q[0]-Z.x)>190||abs(q[2]-Z.z)>190||q[1]<w[3]||q[1]>w[4])return false;const[x,z]=Z.inv(q[0],q[2]);return x>w[1]&&x<w[2]&&z>w[5]&&z<w[6]})};
+const blocked=(q,sea)=>{const g=gnd(q[0],q[2]);if(g>4&&g+(sea?1:4.5)>q[1])return true;if(q[1]>30)return false;if(q[1]>5.6&&q[1]<8.2&&onDeck(q[0],q[2]))return true;return WALL.some(w=>{const Z=w[0];if(abs(q[0]-Z.x)>190||abs(q[2]-Z.z)>190||q[1]<w[3]||q[1]>w[4])return false;const[x,z]=Z.inv(q[0],q[2]);return x>w[1]&&x<w[2]&&z>w[5]&&z<w[6]})};
 // 出発直後からよく見える向きをえらぶ
 function bestYaw(u,pit,d,list){const P=u.t==2?u.q.P:u.line.P,b=u.t==2?0:u.t==3?u.len/2:min(u.len/2,12);let best=list[0],bs=1e9;list.forEach((y,k)=>{let n=k*.4;for(const ds of u.t==1?[0,20,45,70,95]:[0,8,18,30]){const D=u.dir||1,c=P.at(u.s-b+ds*D),h=P.dir(u.s-b+ds*D,2).map(v=>v*D),a=atan2(-h[0],-h[2]);c[1]+=1.4;for(let i=1;i<=10;i++)if(blocked(orb(c,a+y,pit,d*i/10),u.t==3))n+=ds?1:2}if(n<bs){bs=n;best=y}});return best}
 const YAWS=[.75,-.75,1.25,-1.25,2.3,-2.3];
