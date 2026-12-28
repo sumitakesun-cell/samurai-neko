@@ -1216,7 +1216,12 @@ const spaHouse=(x,z,w,d,t,c,rh,rc)=>{const q=hsh(x*1.3,z*2.9),wd=0x6b4630,hi=t>2
  const N=[95,34,30,14];TOWNS.forEach(([X,Z,rad,kd],id)=>{const n=id?N[kd]:120;for(let i=0,k=0;i<n*22&&k<n;i++){const a=R()*TAU,q=sqrt(R())*rad*1.12,x=X+cos(a)*q,z=Z+sin(a)*q,big=kd<1?q<rad*.62:kd==1&&q<rad*.28,r=big?1.9:1.6;if(!okAt(x,z,r))continue;const h=hAt(x,z);if(h>4.5||level(x,z,1.3)>.7)continue;spots.push([x,z,r]);k++;const A=turn(x,z);
   if(kd==2){const w=rr(2.1,3),d=rr(1.7,2.2),t=rr(1.2,1.6)+(R()<.35?1.1:0);W.at(x,h-.3,z,A+(R()<.5?0:PI/2));spaHouse(x,z,w,d,t,[0xe9d9b8,0xd8bf98,0xf3ead8][floor(R()*3)],rr(.85,1.2),[0x4a5566,0x3f5f5a,0x5a4a42][floor(R()*3)])}else house(x,z,h,big,A)}})}
 W.at(0,0,0);
-const tree=(x,z,ty,s)=>{const h=hAt(x,z)-.2;W.at(x,h,z,R()*6,s);W.k=3;W.cyl(0,0,0,.16,.12,.9,5,0x6b4f3a,0,0);W.g=(ty?ty==1?1:ty:5)*8+floor(hsh(x*3.1,z*1.7)*8);TREES.push([x,h,z,s,ty]);if(ty==0){const c=[0x2f6b46,0x3a7a4c,0x2a5f45][floor(R()*3)];W.cyl(0,.5,0,1.02,0,1.35,6,shade(c,.9));W.cyl(0,1.2,0,.8,0,1.2,6,shade(c,1.03));W.cyl(0,1.95,0,.56,0,1.25,6,shade(c,1.18));W.k=4;W.cyl(0,.5,0,1,0,2.7,4,shade(c,1.05))}else{const c=ty==3?[0xd8622c,0xe08a2e,0xc8402a][floor(R()*3)]:ty==2?[0xf6bccb,0xf9cdd8,0xf1a9bd][floor(R()*3)]:[0x5f9a42,0x4d8a3e,0x74a94a][floor(R()*3)];W.ball(0,1.55,0,1,.85,.95,i=>shade(c,[.76,.92,1.05,1.12][i]),7,4);W.ball(.45,2.05,.2,.6,.55,.6,i=>shade(c,[.88,1,1.12,1.2][i]),6,4);W.k=4;W.ball(.1,1.6,.05,1.05,1,1,i=>shade(c,[.82,1.03,1.14][i]),6,3)}W.k=null;W.g=0;W.at(0,0,0)};
+// 木は、形を2つ（とがった木・まるい木）だけ作り、場所・向き・大きさ・色をかえて使いまわす。TREEI:[x,高さ,z,大きさ,向き,季節の印,色,形]
+const TREEI=[],TREEM=[0,1].map(k=>{const M=new Mesh(),c=0xcccccc,L=(...f)=>i=>shade(c,f[i]);M.k=0;const trunk=()=>{M.g=0;M.cyl(0,0,0,.16,.12,.9,5,0x6b4f3a,0,0);M.g=1};
+ // M.k 0:近く 1:遠く 2:とても遠く
+ trunk();if(k){M.ball(0,1.55,0,1,.85,.95,L(.76,.92,1.05,1.12),7,4);M.ball(.45,2.05,.2,.6,.55,.6,L(.88,1,1.12,1.2),6,4);M.k=1;M.ball(.1,1.6,.05,1.05,1,1,L(.82,1.03,1.14),6,3);M.k=2;M.ball(.1,1.6,.05,1.15,1.05,1.1,L(.9,1.08),4,2)}
+ else{M.cyl(0,.5,0,1.02,0,1.35,6,shade(c,.9));M.cyl(0,1.2,0,.8,0,1.2,6,shade(c,1.03));M.cyl(0,1.95,0,.56,0,1.25,6,shade(c,1.18));M.k=1;M.cyl(0,.5,0,1,0,2.7,4,shade(c,1.05));M.k=2;M.cyl(0,.5,0,1.1,0,2.7,3,shade(c,1.05))}M.g=0;M.k=null;return M});
+const tree=(x,z,ty,s)=>{const h=hAt(x,z)-.2,a=R()*6,g=(ty?ty==1?1:ty:5)*8+floor(hsh(x*3.1,z*1.7)*8),c=[[0x2f6b46,0x3a7a4c,0x2a5f45],[0x5f9a42,0x4d8a3e,0x74a94a],[0xf6bccb,0xf9cdd8,0xf1a9bd],[0xd8622c,0xe08a2e,0xc8402a]][ty][floor(R()*3)];TREES.push([x,h,z,s,ty]);TREEI.push([x,h,z,s,a,g,c,ty?1:0])};
 // ---------- 砂浜（四国の桂浜） ----------
 const palm=(x,z,s,a)=>{const O=BCH.to(x,z);if(seto.fast(O[0],O[1])[0]<3.8)return;W.at(x,hAt(x,z)-.2,z,a,s);W.k=0;W.bar([0,0,0],[.35,2.1,0],.3,.3,0x9a7650);W.bar([.35,2.1,0],[.95,4,0],.25,.25,0xa5825a);W.k=null;for(let i=0;i<7;i++){const b=i/7*TAU,c=cos(b),d=sin(b),P=(r,y,w)=>[.95+c*r-d*w,4+y,d*r+c*w];W.quad(P(0,.05,-.12),P(1,.35,-.34),P(1,.35,.34),P(0,.05,.12),0x4f9a45);W.quad(P(1,.35,-.34),P(2.1,-.45,-.08),P(2.1,-.45,.08),P(1,.35,.34),0x3f8a3e)}for(const q of[-.16,.16])W.ball(.95+q,3.85,q,.17,.17,.17,0x7a5430,5,3);W.at(0,0,0)};
 within(BCH,()=>{
@@ -1868,10 +1873,10 @@ const SHD=`uniform sampler2DShadow uShT;float shadow(vec3 w,float nl){if(uSh<.5)
 vec3 vehL(vec3 w,vec3 N){float s=0.;for(int i=0;i<8;i++){if(float(i)>=uLN)break;vec3 d=w-uLP[i];float l=max(length(d),.01),k=max(length(uLD[i]),.001);d/=l;float c=max(dot(N,-d),0.);s+=k*(smoothstep(.86,.99,dot(d,uLD[i])/k)*max(c,.08)*15./(9.+l*l*.045)+c*.9/(1.+l*l*.11));}return s*vec3(1.,.86,.6);}
 `;
 function prog(vs,fs,name){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const h=gl.createShader(t);gl.shaderSource(h,COM+s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS)&&!gl.isContextLost())log('shader-ng',name+': '+gl.getShaderInfoLog(h));gl.attachShader(p,h)}
- ['aP','aN','aC','aS'].forEach((n,i)=>gl.bindAttribLocation(p,i,n));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS)&&!gl.isContextLost())log('link-ng',name+': '+gl.getProgramInfoLog(p));
+ ['aP','aN','aC','aS','aI','aJ','aK'].forEach((n,i)=>gl.bindAttribLocation(p,i,n));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS)&&!gl.isContextLost())log('link-ng',name+': '+gl.getProgramInfoLog(p));
  const u={};for(let i=0;i<(gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS)||0);i++){const n=gl.getActiveUniform(p,i).name;u[n]=gl.getUniformLocation(p,n)}return{p,u}}
 // 季節の色：印（aN.w）を見て、木や草や花の色を変える。sn:冬に雪がのこる量
-const PM=prog(`in vec3 aP;in vec4 aN;in vec4 aC;out vec3 vW,vN;out vec4 vC;out float vS;
+const MV=`in vec3 aP;in vec4 aN;in vec4 aC;out vec3 vW,vN;out vec4 vC;out float vS;
 const vec3 AU[8]=vec3[8](vec3(.80,.25,.16),vec3(.88,.47,.18),vec3(.91,.71,.22),vec3(.83,.60,.20),vec3(.66,.64,.26),vec3(.69,.33,.18),vec3(.90,.56,.16),vec3(.42,.53,.27));
 vec3 ki(vec3 c,int g,float h,out float sn){int k=g/8,v=g-k*8;float l=dot(c,vec3(.3,.6,.1));vec3 p=c,s=c,a=c,w=c;sn=.2;
  if(k==1){float m=l*2.;p=v<2?vec3(.96,.74,.81)*(.86+.14*m):c*vec3(1.1,1.12,.9);s=c*vec3(.8,.93,.82);a=AU[v]*m;w=vec3(.55,.48,.42)*m;sn=.8;}
@@ -1884,12 +1889,16 @@ vec3 ki(vec3 c,int g,float h,out float sn){int k=g/8,v=g-k*8;float l=dot(c,vec3(
  else if(k==8)sn=2.;
  else if(k==9&&l>.56){float m=.96+.08*float(v);p=vec3(.44,.66,.50)*m;s=vec3(.42,.68,.28)*m;a=vec3(.90,.72,.25)*m;w=vec3(.62,.55,.40)*m;sn=1.;}
  return clamp(p*uSe.x+s*uSe.y+a*uSe.z+w*uSe.w,0.,1.);}
-void main(){vec4 w=uM*vec4(aP,1.);vW=w.xyz;vN=mat3(uM)*aN.xyz;vC=aC;vC.rgb=ki(aC.rgb,int(aN.w*127.+.5),w.y,vS);gl_Position=uVP*w;}`,
- SHD+`in vec3 vW,vN;in vec4 vC;in float vS;out vec4 o;uniform float uWi;void main(){vec3 N=normalize(vN);vec3 b=pow(vC.rgb,vec3(2.2));float e=vC.a;float sn=uSnow;if(uWi>.01)sn=max(sn,uWi*(vS>1.5?.9:vS*smoothstep(.34,.6,ns(vW.xz*.13)*.62+ns(vW.xz*.55)*.38)));b=mix(b,vec3(.86,.9,.95)*(1.-.16*uWi*(1.-uSnow)),sn*smoothstep(.35,.8,N.y)*(1.-e));b*=1.-uRain*.18;float nl=max(dot(N,uSun),0.);vec3 L=uSunC*nl*shadow(vW,nl)+mix(uGnd,uAmb,N.y*.5+.5);vec3 c=mix(b,vec3(dot(b,vec3(.3,.6,.1)))*vec3(.72,.88,1.3),uDeep*.8)*L;
+void main(){`,MF=SHD+`in vec3 vW,vN;in vec4 vC;in float vS;out vec4 o;uniform float uWi;void main(){vec3 N=normalize(vN);vec3 b=pow(vC.rgb,vec3(2.2));float e=vC.a;float sn=uSnow;if(uWi>.01)sn=max(sn,uWi*(vS>1.5?.9:vS*smoothstep(.34,.6,ns(vW.xz*.13)*.62+ns(vW.xz*.55)*.38)));b=mix(b,vec3(.86,.9,.95)*(1.-.16*uWi*(1.-uSnow)),sn*smoothstep(.35,.8,N.y)*(1.-e));b*=1.-uRain*.18;float nl=max(dot(N,uSun),0.);vec3 L=uSunC*nl*shadow(vW,nl)+mix(uGnd,uAmb,N.y*.5+.5);vec3 c=mix(b,vec3(dot(b,vec3(.3,.6,.1)))*vec3(.72,.88,1.3),uDeep*.8)*L;
  vec3 V=normalize(uEye-vW);if(e>.05)c+=sky(reflect(-V,N))*.22*(1.-uNight)*pow(clamp(1.-dot(N,V),0.,1.),2.);c+=e*smoothstep(.057,.1,e)*uNight*uEm*vec3(1.,.66,.3)*1.05;if(uLN>.5)c+=b*vehL(vW,N);if(uFn>.5)for(int i=0;i<3;i++){vec3 q=uFP[i]-vW;float m=length(q);c+=b*uFC[i]*(max(dot(N,q/m),0.)*.85+.15)*1100./(1100.+m*m);}if(uDeep>0.)c+=vec3(.007,.011,.026)*uDeep*pow(max(1.-abs(dot(N,V)),0.),2.);
  if(uSpK>0.){vec3 d=vW-uSpP;float l=length(d);float a=dot(d/l,uSpD);c+=b*vec3(1.,.9,.7)*uSpK*smoothstep(.86,.985,a)*max(dot(N,-d/l),.12)*13./(9.+l*l*.03);}
- o=vec4(tone(fog(c,vW)),1.);}`,'main');
+ o=vec4(tone(fog(c,vW)),1.);}`;
+const PM=prog(MV+`vec4 w=uM*vec4(aP,1.);vW=w.xyz;vN=mat3(uM)*aN.xyz;vC=aC;vC.rgb=ki(aC.rgb,int(aN.w*127.+.5),w.y,vS);gl_Position=uVP*w;}`,MF,'main');
+// 木：1本ずつの場所 aI(x,高さ,z,大きさ)・aJ(向き,季節の印)・aK(色)。葉の点（aN.w>0）は、色をかけ合わせる
+const TV=`vec3 tw(vec3 p){float c=cos(aJ.x),s=sin(aJ.x);return vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c);}`,TI=`in vec4 aI;in vec2 aJ;in vec4 aK;`;
+const PT=prog(TI+TV+MV+`bool lf=aN.w>0.;vec4 w=vec4(tw(aP)*aI.w+aI.xyz,1.);vW=w.xyz;vN=tw(aN.xyz);vC=vec4(lf?min(aC.rgb*1.25*aK.rgb,vec3(1.)):aC.rgb,0.);vC.rgb=ki(vC.rgb,lf?int(aJ.y+.5):0,w.y,vS);gl_Position=uVP*w;}`,MF,'tree');
 const PS=prog(`in vec3 aP;void main(){gl_Position=uVP*uM*vec4(aP,1.);}`,`void main(){}`,'shadow');
+const PTS=prog(`in vec3 aP;`+TI+TV+`void main(){gl_Position=uVP*vec4(tw(aP)*aI.w+aI.xyz,1.);}`,`void main(){}`,'treeshadow');
 const PW=prog(`in vec3 aP;out vec3 vW;void main(){vW=aP;gl_Position=uVP*vec4(aP,1.);}`,
  SHD+`uniform sampler2D uHT;in vec3 vW;out vec4 o;void main(){vec2 p=vW.xz;float l=length(vW-uEye);float a=1./(1.+l*l*.00006);
  vec2 g=vec2(0.);float t=uT;g+=vec2(cos(p.x*.55+p.y*.25+t*1.1),cos(p.y*.62-p.x*.2+t*.9))*.035;g+=(vec2(ns(p*.9+t*.35),ns(p*.9+7.3-t*.3))-.5)*.16;if(a>.08)g+=(vec2(ns(p*2.6-t*.6),ns(p*2.6+3.1+t*.5))-.5)*.12*a*smoothstep(.08,.16,a);
@@ -1938,6 +1947,22 @@ let hidN=0;const hidT=(m,t)=>{const i=t*9,p=m.p,k=m.n[t*12+3];if(k>>3==4)return 
 // 地図を66の四角に区切って、画面に入らないところは描かない
 const triN=[WA].reduce((s,m)=>s+m.N,0)/3,CELL=88,CH=[];
 for(const m of[WA,...WS]){const si=WS.indexOf(m),se=si<0?15:si==4?7:1<<si;const M=new Map();for(let t=0;t<m.N/3;t++){if(hidT(m,t)){hidN++;continue}const i=t*9,k=floor((m.p[i]+m.p[i+3]+m.p[i+6])/3/CELL)*1000+floor((m.p[i+2]+m.p[i+5]+m.p[i+8])/3/CELL);let l=M.get(k);if(!l)M.set(k,l=[]);l.push(t)}for(const l of M.values()){const g=upload(m,l);g.se=se;CH.push(g)}m.p=m.n=m.c=m.q=null}
+// 木：四角ごとに、とがった木とまるい木をまとめて1回ずつで描く
+const TC=[];{const E=TREEM.map(m=>{const V=[],J=[],e=[0],K=new Map(),P=[],N=[],C=[];for(const l of[0,1,2]){for(let i=0;i<m.N;i++)if(m.q[i]==l){const k=[m.p[i*3],m.p[i*3+1],m.p[i*3+2],...m.n.subarray(i*4,i*4+4),...m.c.subarray(i*4,i*4+4)].join();let v=K.get(k);if(v===undefined){K.set(k,v=K.size);for(let q=0;q<3;q++)P.push(m.p[i*3+q]);for(let q=0;q<4;q++){N.push(m.n[i*4+q]);C.push(m.c[i*4+q])}}J.push(v)}e.push(J.length)}
+  const b=(T,d)=>{const x=gl.createBuffer();gl.bindVertexArray(null);gl.bindBuffer(T,x);gl.bufferData(T,d,gl.STATIC_DRAW);return x};return{e,b:[b(gl.ARRAY_BUFFER,new Float32Array(P)),b(gl.ARRAY_BUFFER,new Int8Array(N)),b(gl.ARRAY_BUFFER,new Uint8Array(C))],j:b(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(J))}});
+ // となりあう3×3の四角を1組にする。遠い組は1回で、近い組は四角ごとに描く
+ const M=new Map(),B=CELL*3,put=(M,k)=>M.get(k)||M.set(k,new Map()).get(k);for(const t of TREEI){const q=put(M,t[7]+','+floor(t[0]/B)+','+floor(t[2]/B)),k=floor(t[0]/CELL)+','+floor(t[2]/CELL);(q.get(k)||q.set(k,[]).get(k)).push(t)}
+ const D=new Float32Array(TREEI.length*7),D8=new Uint8Array(D.buffer),ib=gl.createBuffer();let o=0;
+ const mk=(l,at)=>{const G=E[l[0][7]],v=gl.createVertexArray(),lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(const t of l)[t[0],t[1]+1.6,t[2]].forEach((w,i)=>{lo[i]=min(lo[i],w);hi[i]=max(hi[i],w)});
+  gl.bindVertexArray(v);[[3,gl.FLOAT,false],[4,gl.BYTE,true],[4,gl.UNSIGNED_BYTE,true]].forEach(([n,t,q],i)=>{gl.bindBuffer(gl.ARRAY_BUFFER,G.b[i]);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,t,q,0,0)});gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,G.j);
+  gl.bindBuffer(gl.ARRAY_BUFFER,ib);[[4,4,gl.FLOAT,0],[5,2,gl.FLOAT,16],[6,4,gl.UNSIGNED_BYTE,24]].forEach(([i,n,t,f])=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,t,t!=gl.FLOAT,28,at*28+f);gl.vertexAttribDivisor(i,1)});gl.bindVertexArray(null);
+  return{v,e:G.e,n:l.length,x:(lo[0]+hi[0])/2,y:(lo[1]+hi[1])/2,z:(lo[2]+hi[2])/2,r:hypot(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2])/2+3}};
+ for(const q of M.values()){const a=o,c=[];for(const l of q.values()){c.push(mk(l,o));for(const t of l){D.set(t.slice(0,6),o*7);D8.set([t[6]>>16,t[6]>>8,t[6],255],o*28+24);o++}}const g=mk([...q.values()].flat(),a);g.c=c;TC.push(g)}
+ gl.bindBuffer(gl.ARRAY_BUFFER,ib);gl.bufferData(gl.ARRAY_BUFFER,D,gl.STATIC_DRAW)}
+// f:その組が見えるか lv:こまかさ（put と同じ -1〜3）
+function trees(f,lv){for(const g of TC)if(f(g)){const l=lv(g);if(l<3)putT(g,l<0?2:1);else for(const c of g.c)if(f(c)){const l=lv(c);putT(c,l>2?0:l<0?2:1)}}}
+// k 0:近く 1:遠く 2:とても遠く
+function putT(g,k){gl.bindVertexArray(g.v);gl.drawElementsInstanced(gl.TRIANGLES,g.e[k+1]-g.e[k],gl.UNSIGNED_SHORT,g.e[k]*2,g.n)}
 // こいのぼり（頭がさおの方。むこうへたなびく）
 const Gkoi=[0x2a2c38,0xd8433a,0x2f6fc0].map((c,k)=>{const m=new Mesh(),s=[1,.86,.72][k];m.k=0;m.loft([[0,.24],[.35,.3],[1.1,.29],[1.9,.2],[2.4,.1]].map(([x,r])=>Array.from({length:8},(_,j)=>[x*s,cos(j/8*TAU)*r*s,sin(j/8*TAU)*r*s*.8])),i=>i<1?0xfbfaf4:c);for(const q of[-1,1])m.tri([2.3*s,0,0],[2.95*s,q*.42*s,.06],[2.95*s,q*.05*s,-.06],c);m.k=1;for(const q of[-1,1])m.ball(.2*s,.06*s,q*.2*s,.1*s,.1*s,.06*s,0xfbfaf4,6,4);m.k=null;return upload(m)});
 const Gmill=upload(millM);FLEET.forEach(F=>F.defs.forEach(d=>d.gl=d.mesh.map(m=>upload(m))));
@@ -2190,7 +2215,7 @@ function draw(){
  // 引いた絵では、かげは3回に1回だけ描きなおす
  if(useSh&&(r<200||shN--<=0)){shN=r<200?0:2;const tx=2*r/SZ,sv=lookAt(env.sun,[0,0,0],[0,1,.01]);const q=xf(sv,...c);const sx=floor(q[0]/tx)*tx,sy=floor(q[1]/tx)*tx;sv[12]-=sx;sv[13]-=sy;sv[14]-=q[2];SM=mmul(ortho(r,-max(190,r*1.25),max(190,r*1.25)),sv);
   gl.bindFramebuffer(gl.FRAMEBUFFER,shF);gl.viewport(0,0,SZ,SZ);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.6,3);gl.useProgram(PS.p);setU(PS,{uVP:SM,uM:ID});const inSh=g=>abs(SM[0]*g.x+SM[4]*g.y+SM[8]*g.z+SM[12])<1+g.r/r&&abs(SM[1]*g.x+SM[5]*g.y+SM[9]*g.z+SM[13])<1+g.r/r,ls=r<75?3:r<160?1:r<420?0:-1;for(const g of CH)if(g.se>>season&1&&inSh(g))put(g,ls);
-  for(const[g,m,,o]of DY)if(inSh(o)){gl.uniformMatrix4fv(PS.u.uM,false,m);put(g,min(ls,1))}gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
+  for(const[g,m,,o]of DY)if(inSh(o)){gl.uniformMatrix4fv(PS.u.uM,false,m);put(g,min(ls,1))}gl.useProgram(PTS.p);setU(PTS,{uVP:SM});trees(inSh,()=>ls);gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
  gl.viewport(0,0,cv.width,cv.height);gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);
  let sp=[0,0,0],sd=[1,0,0],sk=0;const su=cam.mode!='all'&&sel&&sel.bye==null&&sel;if(su&&env.night>.05){const q=cars(su),a=su.dir<0?q[q.length-1]:q[0];if(a){sp=xf(a.m,su.d.ride[0]+.6,su.t==4?.8:1.6,0);sd=nrm([a.m[0],a.m[1]-.07,a.m[2]]);sk=env.night*(su.t==3?.8:1.2)*(1+env.deep*.5)}}
  const LN=beams(sk>0?su:null);
@@ -2198,6 +2223,7 @@ function draw(){
   uT:clock%2000,uDeep:env.deep,uEm:1-env.off,uLN:LN,'uLP[0]':LP,'uLD[0]':LD,uSe:seK,uFn:FN,'uFP[0]':FP,'uFC[0]':FC,uWi:seK[3]*(1-env.deep*.3),uSh:useSh?1:0,uSpP:sp,uSpD:sd,uSpK:sk};
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shT);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,htex);
  gl.useProgram(PM.p);setU(PM,U);gl.uniform1i(PM.u.uShT,0);for(const[g,D]of see)put(g,lvl(D));gl.uniform1f(PM.u.uWi,0);
+ gl.useProgram(PT.p);setU(PT,U);gl.uniform1i(PT.u.uShT,0);trees(inView,g=>lvl(max(0,hypot(g.x-e[0],g.y-e[1],g.z-e[2])-g.r)*.85));gl.useProgram(PM.p);
  for(const[g,m,s,o,D]of DY)if(inView(o)){gl.uniformMatrix4fv(PM.u.uM,false,m);gl.uniform1f(PM.u.uSnow,snowK*s);gl.uniform1f(PM.u.uEm,g===Gwheel?1-env.off:1+env.deep*.7);put(g,min(2,lvl(D)))}
  gl.disable(gl.CULL_FACE);
  gl.useProgram(PW.p);setU(PW,U);setU(PW,{'uLD[0]':LW});gl.uniform1i(PW.u.uShT,0);gl.uniform1i(PW.u.uHT,1);gl.bindVertexArray(Gsea.v);gl.drawArrays(gl.TRIANGLES,0,6);
@@ -2336,7 +2362,10 @@ let last=0,fpsS=null,fpsW=8,hudT=0,scT=0,fpsN=0,fpsT=0,warm=0,slow=0,slowN=0,raw
 
 function tick(h){tk++;clock+=h;if(sel&&sel.guest)stepCar(sel,h);for(const u of units.slice())stepUnit(u,h);for(const l of LINES)if(l)for(const s of l.stops)if(s.seat&&s.n<5)s.n+=h*.28;hour=(hour+h/12*(hanabi?.4:hour>=22.6||hour<4?.8:hour>20.8||hour<4.8?2.2:1))%24}
 function sim(dt){let r=min(dt,.1)*spd;while(r>1e-6){const h=min(r,1/30);tick(h);r-=h}}
-function loop(now){requestAnimationFrame(loop);const raw=max(0,(now-last)/1000),dt=min(raw,.25);last=now;if(gl.isContextLost())return;
+// 1秒に120回描く画面では、1回おきに描く（見た目はほぼ同じで、仕事が半分になる）
+// rfT:前に呼ばれた時こく rfK:画面が1回かわる長さの平均（ミリ秒）
+let rfT=0,rfK=16;
+function loop(now){requestAnimationFrame(loop);rfK=mix(rfK,clamp(now-rfT,3,34),.1);rfT=now;if(rfK<9.2&&now>last&&now-last<12)return;const raw=max(0,(now-last)/1000),dt=min(raw,.25);last=now;if(gl.isContextLost())return;
  sim(dt);const d=min(dt,.1);weatherStep(d);lift=mix(lift,liftT,1-exp(-d*7));camera(d);litD=d;if(!UX.map){draw();pin();drawDots()}UX.tick(d);sound(d);
  if(toT>0&&(toT-=d)<=0){if(toQ.length){toT=0;toast(...toQ.shift())}else{toC=null;$('toast').classList.remove('on')}}
  if((hudT-=d)<0){hudT=.2;if(playing)hud()}if((scT-=d)<0){scT=.4;if(playing)scenes()}
